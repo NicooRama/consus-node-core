@@ -82,7 +82,7 @@ const parseFilters = (filters: string | string[] | ParsedQs | ParsedQs[]): any =
             }
         });
     }
-    return query;
+    return query || {};
 };
 
 export const parseStringToObject = (fields, negativeValue = 0) => {
