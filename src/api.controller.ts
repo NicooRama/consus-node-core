@@ -3,7 +3,7 @@ import {NextFunction, Request, Response} from "express";
 import {MongoRequest} from "./middlewares/queryParams.middleware";
 
 export interface ApiMessages {
-    created:? string,
+    created?: string,
     updated?: string,
     removed?: string,
     notFound?: string,
