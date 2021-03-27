@@ -11,7 +11,6 @@ export const checkExists = (model, property) => {
         if(req.body._id) {
             query._id = {$ne: req.body._id}
         }
-        console.log(query);
         const exists = await model.exists(query);
         if(!exists) {
             return next();
