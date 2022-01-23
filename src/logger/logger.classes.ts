@@ -67,17 +67,26 @@ export class ApiLogger {
                     message,
                     params = {},
                 }: Log): void {
-        const sections = [
-            message,
-            `User=${(req as any)?.user ? (req as any).user._id : 'unauthenticated'}`,
-            `IP=${req ? getIp(req) : 'unknown'}`,
+        const sections = [message];
+
+        if(req) {
+            sections.push(
+                `Id=${req.logId ? req.logId : 'not-set'}`,
+                `User=${(req as any).user ? (req as any).user._id : 'unauthenticated'}`,
+                `IP=${getIp(req)}`,
+            )
+        }
+
+        sections.push(
             `Action=${req ? `${req.method} ${req.originalUrl}` : action}`,
             `Result=${result}`,
             `Params=${JSON.stringify(params)}`,
-        ];
+        )
+
         if(error) {
             sections.push(`Error=${error.message}. ${error.stack}`);
         }
+
         this.logger.log(
             level,
             sections.join(' - '),

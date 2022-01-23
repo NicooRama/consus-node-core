@@ -10,22 +10,26 @@ describe('logger.classes', () => {
     describe('ApiLogger', () => {
         const apiLogger: ApiLogger = new ApiLogger();
         const dateString = dateFormat.asString("dd-MM-yyyy hh:mm:ss.SSS", dateMocked);
+        const consoleSpy = jest.spyOn((console as any)._stdout, 'write');
 
         const toWinstonTest= (expected: string) => `[${dateString}] - ${expected}\r\n`;
 
+        beforeEach(() => {
+            consoleSpy.mockReset();
+        })
+
         it('log info with message, action and result successfully', () => {
-            const consoleSpy = jest.spyOn((console as any)._stdout, 'write');
             apiLogger.info("I'm a test", {
                 action: 'TEST',
                 result: Result.IN_PROGRESS,
             })
 
-            expect(consoleSpy).toHaveBeenCalledWith(toWinstonTest("[INFO] - I'm a test - User=unauthenticated - Action=TEST - Result=IN_PROGRESS - Params={}"));
+            expect(consoleSpy).toHaveBeenCalledWith(toWinstonTest("[INFO] - I'm a test - Action=TEST - Result=IN_PROGRESS - Params={}"));
         })
 
         it('log info with all params', () => {
-            const consoleSpy = jest.spyOn((console as any)._stdout, 'write');
             const req: any = {
+                logId: "1",
                 user: {
                     _id: '1s231g',
                 },
@@ -41,7 +45,7 @@ describe('logger.classes', () => {
                 result: Result.IN_PROGRESS,
                 params: {foo: 'bar'}
             });
-            expect(consoleSpy).toHaveBeenCalledWith(toWinstonTest(`[INFO] - I'm a test - User=${req.user._id} - IP=${req.headers["x-forwarded-for"]} - Action=${req.method} ${req.originalUrl} - Result=IN_PROGRESS - Params={"foo":"bar"}`))
+            expect(consoleSpy).toHaveBeenCalledWith(toWinstonTest(`[INFO] - I'm a test - Id=${req.logId} - User=${req.user._id} - IP=${req.headers["x-forwarded-for"]} - Action=${req.method} ${req.originalUrl} - Result=IN_PROGRESS - Params={"foo":"bar"}`))
         })
 
     })

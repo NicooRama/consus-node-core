@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import {ApiLogger} from "../logger/logger.classes";
 import {ApiError} from "./ApiError";
+import {LoggedRequest} from "../logger/logger.interfaces";
 
 /**
  * Crea un middleware para el manejo de errores segun la arquitectura definida para las aplicaciones de 123.
@@ -8,7 +9,7 @@ import {ApiError} from "./ApiError";
  * @returns {(err: Error, req: e.Request, res: e.Response, next: e.NextFunction) => void}
  */
 export const createErrorHandlerMiddleware = (logger: ApiLogger) => {
-  return (err: Error, req: Request, res: Response, next: NextFunction): Response => {
+  return (err: Error, req: LoggedRequest, res: Response, next: NextFunction): Response => {
     if (err.name === 'ApiError') {
       const error = err as ApiError;
       logger.error(error.message, {req, error});

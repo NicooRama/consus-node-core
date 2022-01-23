@@ -15,21 +15,21 @@ export interface Log {
     level: Level;
     message: string;
     error?: Error,
-    req?: Request;
+    req?: LoggedRequest;
     action?: string;
     result?: Result;
     params?: { [key: string]: any };
 }
 
 export interface LogInfoParams {
-    req?: Request,
+    req?: LoggedRequest,
     action?: string,
     result: Result,
     params?: { [key: string]: any };
 }
 
 export interface LogErrorParams {
-    req?: Request,
+    req?: LoggedRequest,
     action?: string,
     params?: { [key: string]: any };
     error: Error,
