@@ -1,16 +1,15 @@
-import {ApiError} from "../errors/ApiError";
-import {Request} from "express";
-import {format, loggers, transports, Logger} from 'winston';
+import {format, Logger, loggers, transports} from 'winston';
 import WinstonDailyRotateFile from 'winston-daily-rotate-file';
 import {TransformableInfo} from 'logform';
-import {Level, Log, Result} from "./logger.interfaces";
+import {Level, Log, LogErrorParams, LogInfoParams, Result} from "./logger.interfaces";
+import {Request} from 'express';
 
 const logFormat = format.combine(
     format.json(),
-    format.timestamp({format: 'DD-MM-YYYY HH:mm:ss.ss'}),
+    format.timestamp({format: 'DD-MM-YYYY HH:mm:ss.SSS'}),
     format.printf(
         (log: TransformableInfo): string =>
-            `${log.timestamp} - ${log.level.toUpperCase()} ${log.message}`,
+            `[${log.timestamp}] - [${log.level.toUpperCase()}] - ${log.message}`,
     ),
 );
 
@@ -47,6 +46,10 @@ export const createLogger = (filename: string): Logger => {
     return loggers.get('ApiLogger');
 };
 
+const getIp = (req: Request): string =>
+    ((req.headers['x-forwarded-for'] || '') as string).split(',').pop().trim() ||
+    (req as any).connection?.remoteAddress ||
+    (req as any).socket?.remoteAddress;
 
 export class ApiLogger {
     logger: Logger;
@@ -55,46 +58,50 @@ export class ApiLogger {
         this.logger = createLogger(filename);
     }
 
-
     private log({
                     level,
+                    req,
+                    error,
                     action,
                     result,
                     message,
                     params = {},
                 }: Log): void {
         const sections = [
-            `Action= ${action}`,
-            `Result= ${result}`,
-            `Params= ${JSON.stringify(params)}`,
             message,
+            `User=${(req as any)?.user ? (req as any).user._id : 'unauthenticated'}`,
+            `IP=${req ? getIp(req) : 'unknown'}`,
+            `Action=${req ? `${req.method} ${req.originalUrl}` : action}`,
+            `Result=${result}`,
+            `Params=${JSON.stringify(params)}`,
         ];
+        if(error) {
+            sections.push(`Error=${error.message}. ${error.stack}`);
+        }
         this.logger.log(
             level,
             sections.join(' - '),
         );
     }
 
-    httpError(error: ApiError, req?: Request, params?: object) {
-        const action = req ? `${req.method} ${req.originalUrl}` : 'not set';
-        const message = `Code= ${error.status} - Message= ${
-            error.message
-            } - Errors= ${JSON.stringify(error)} - StackTrace= ${error.stack}`;
-        this.log({ level: Level.ERROR, message, action, result:  Result.FAIL, params });
-    }
-
-    info(msg: string, action: string, result?: Result, params?: object): void {
-        const message = `Message= ${msg}`;
-        this.log({ level: Level.INFO, message, action, result, params });
+    info(message: string, {
+        req,
+        action,
+        result,
+        params = {},
+    }: LogInfoParams): void {
+        this.log({level: Level.INFO, message, action, result, req, params});
     }
 
     error(
-        error: { message: string; stack: string },
-        action?: string,
-        result?: Result,
-        params?: object,
+        message: string,
+        {
+            req,
+            error,
+            action,
+            params,
+        }: LogErrorParams,
     ): void {
-        const message = `Message= ${error.message} - StackTrace= ${error.stack}`;
-        this.log({ level: Level.ERROR, message, action, result, params });
+        this.log({level: Level.ERROR, req, message, action, result: Result.FAIL, error, params});
     }
 };

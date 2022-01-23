@@ -11,7 +11,7 @@ export {
     joiParamsError
 } from './errors';
 
-export {createLogger, Result, Level, Log, ApiLogger} from './logger';
+export {createLogger, Result, Level, Log, ApiLogger, logId} from './logger';
 
 export {parseQueryParams, MongoParams, MongoRequest} from './middlewares';
 
