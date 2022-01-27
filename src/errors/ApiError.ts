@@ -20,4 +20,16 @@ export class ApiError extends Error {
             this.invalidBodyAttributes = invalids.body;
         }
     }
+
+    extraDetails = () => {
+        const extraDetails:any = {};
+        if(this.invalidParams && this.invalidParams.length > 0){
+            extraDetails.params = this.invalidParams
+        }
+        if(this.invalidBodyAttributes && this.invalidBodyAttributes.length > 0){
+            extraDetails.body = this.invalidBodyAttributes
+        }
+
+        return extraDetails.params || extraDetails.body ? extraDetails : null;
+    }
 }
