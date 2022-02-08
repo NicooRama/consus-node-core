@@ -13,7 +13,7 @@ export const createErrorHandlerMiddleware = (logger: ApiLogger) => {
     if (err.name === 'ApiError') {
       const error = err as ApiError;
       const extraDetails = error.extraDetails();
-      logger.error(`${error.message}${extraDetails ? JSON.stringify(extraDetails) : '' }`, {req, error});
+      logger.error(`${error.message} ${extraDetails ? JSON.stringify(extraDetails) : '' }`, {req, error});
       return res.status(error.status).json({...error, name: undefined});
     }
     next(err);
