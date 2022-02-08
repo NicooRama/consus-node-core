@@ -1,0 +1,53 @@
+import {Response, NextFunction} from "express";
+import {UserRequest} from "./user.interface";
+import {Types} from 'mongoose';
+import {constants} from "http2";
+import {MongoRequest} from "../middlewares";
+import {ApiError} from "../errors";
+
+export const addUserIdToQuery = ({
+                                     key = 'userId',
+                                     exclusive = false,
+                                     string = true, //if is string or ObjectId type
+                                 } = {}) => async (req: UserRequest & MongoRequest, res: Response, next: NextFunction): Promise<void> => {
+    const userId = string ? req.user._id : Types.ObjectId(req.user._id);
+    if(exclusive) {
+        req.mongoParams.query[key] = userId;
+    }else {
+        req.mongoParams.query[key] = {$in: [userId, undefined, null]}
+    }
+    next();
+}
+
+export const addUserToBody = ({key = 'userId', string = true} = {}) => async (req: UserRequest, res: Response, next: NextFunction): Promise<void> => {
+    req.body[key] = string ? req.user._id : Types.ObjectId(req.user._id);
+    next();
+}
+
+export const validateOwnership = (model, {
+                                 paramKey = 'id',
+                                 userKey = 'userId',
+                                 string = true,
+                               } = {}) => async (req: UserRequest, res: Response, next: NextFunction): Promise<void> => {
+    const userId = string ? req.user._id : Types.ObjectId(req.user._id);
+    const _id = Types.ObjectId(req.params[paramKey]);
+    const result = await model.exists({_id, [userKey]: userId});
+    if(result){
+        return next();
+    }
+    return next(new ApiError(constants.HTTP_STATUS_UNAUTHORIZED, 'Unauthorized', 'You don\'t have the ownership of the element'));
+};
+
+export const validateOwnershipOrSystem = (model, {
+                                 paramKey = 'id',
+                                 userKey = 'userId',
+                                 string = true,
+                               } = {}) => async (req: UserRequest, res: Response, next: NextFunction): Promise<void> => {
+    const userId = string ? req.user._id : Types.ObjectId(req.user._id);
+    const _id = Types.ObjectId(req.params[paramKey]);
+    const result = await model.exists({_id, [userKey]: {$in: [userId, undefined, null]}});
+    if(result){
+        return next();
+    }
+    return next(new ApiError(constants.HTTP_STATUS_UNAUTHORIZED, 'Unauthorized', 'You don\'t have the ownership of the element'));
+};
