@@ -9,7 +9,7 @@ export interface ApiMessages {
     notFound?: string,
 }
 
-export interface ApiControllerReturn{
+export interface ApiControllerReturn {
     create: (Request, Response, NextFunction) => Promise<void>,
     update: (Request, Response, NextFunction) => Promise<void>,
     find: (Request, Response, NextFunction) => Promise<void>,
@@ -32,7 +32,7 @@ export const ApiController = (model, messages: ApiMessages): ApiControllerReturn
     const all = async (req: MongoRequest, res: Response) => {
         const {query, projection, sort, skip, limit} = req.mongoParams;
         const statement = model.find(query, projection).sort(sort);
-        if(skip !== null && limit !== null) {
+        if (skip !== null && limit !== null) {
             statement.limit(limit).skip(skip);
         }
         const documents = await statement.exec();
@@ -50,12 +50,13 @@ export const ApiController = (model, messages: ApiMessages): ApiControllerReturn
     const update = async (req: Request, res: Response, next: NextFunction) => {
         const {id} = req.params;
         let updated;
-        try { //TODO: modificar para que devuelva el objeto entero
+        try {
             updated = await model.findOneAndUpdate(
                 {
                     _id: id,
                 },
                 {$set: {...req.body}},
+                {new: true}
             );
         } catch (e) {
             return next(e);
