@@ -51,7 +51,7 @@ export const ApiController = (model, messages: ApiMessages): ApiControllerReturn
         const {id} = req.params;
         let updated;
         try { //TODO: modificar para que devuelva el objeto entero
-            updated = await model.updateOne(
+            updated = await model.findOneAndUpdate(
                 {
                     _id: id,
                 },
@@ -60,7 +60,8 @@ export const ApiController = (model, messages: ApiMessages): ApiControllerReturn
         } catch (e) {
             return next(e);
         }
-        res.json(success(messages.updated, {_id: id}));
+        updated.__v = undefined;
+        res.json(success(messages.updated, updated));
     };
 
     const remove = async (req: Request, res: Response, next: NextFunction) => {
