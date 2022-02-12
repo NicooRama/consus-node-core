@@ -8,8 +8,8 @@ export const checkExists = (model, property) => {
         const query: any = {
             [property]: {$regex: new RegExp(`^${value}$`, 'i')}
         };
-        if(req.body._id) {
-            query._id = {$ne: req.body._id}
+        if(req.params.id) {
+            query._id = {$ne: req.params.id}
         }
         const exists = await model.exists(query);
         if(!exists) {
