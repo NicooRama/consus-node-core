@@ -13,7 +13,7 @@ export {
 
 export {createLogger, Result, Level, Log, ApiLogger, logId, LoggedRequest} from './logger';
 
-export {parseQueryParams, MongoParams, MongoRequest, apiKeyValidator} from './middlewares';
+export {parseQueryParams, MongoParams, MongoRequest, apiKeyValidator, addUpdatedAt} from './middlewares';
 
 export {ApiController} from './api.controller';
 export {success} from './responses';
