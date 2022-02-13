@@ -19,4 +19,4 @@ export {ApiController} from './api.controller';
 export {success} from './responses';
 
 export {validateBody, validateParams, metadataSchema, timemstampSchema, checkExists, JoiValidateConfig} from './validation';
-export {JwtPayload, UserRequest, validateOwnershipOrSystem, validateOwnership, validateToken, addUserIdToQuery, addUserToBody} from './user';
+export {JwtPayload, UserRequest, validateOwnershipOrSystem, validateOwnership, validateToken, addUserIdToQuery, addUserToBody, addIsSystemElementToQuery} from './user';

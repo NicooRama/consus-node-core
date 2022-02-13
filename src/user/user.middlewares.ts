@@ -17,7 +17,13 @@ export const addUserIdToQuery = ({
         req.mongoParams.query[key] = {$in: [userId, undefined, null]}
     }
     next();
-}
+};
+
+export const addIsSystemElementToQuery = (key = 'userId') => async (req: UserRequest & MongoRequest, res: Response, next: NextFunction): Promise<void> => {
+    req.mongoParams.query[key] = null;
+    next();
+};
+
 
 export const addUserToBody = ({key = 'userId', string = true} = {}) => async (req: UserRequest, res: Response, next: NextFunction): Promise<void> => {
     req.body[key] = string ? req.user._id : Types.ObjectId(req.user._id);
