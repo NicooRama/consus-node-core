@@ -20,6 +20,23 @@ export const checkExists = (model, property) => {
     };
 };
 
+export const checkExistsInSystem = (model, property) => {
+    return async (req: UserRequest, res: Response, next: NextFunction) => {
+        const value = req.body[property];
+        const query: any = {
+            [property]: {$regex: new RegExp(`^${value}$`, 'i')}
+        };
+        if(req.params && req.params.id) {
+            query._id = {$ne: req.params.id}
+        };
+        const exists = await model.exists(query);
+        if(!exists) {
+            return next();
+        }
+        next(bodyError(new Invalid(property, 'is already in use')))
+    }
+}
+
 export const checkExistsInUserOrSystem = (model, property, userIdKey = 'userId') => {
     return async (req: UserRequest, res: Response, next: NextFunction) => {
         const value = req.body[property];
