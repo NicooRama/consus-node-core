@@ -1,4 +1,4 @@
-export {checkExists} from './checkExists';
+export {checkExists, checkExistsInUserOrSystem} from './checkExists';
 export {timemstampSchema, metadataSchema} from './mongo.validatons';
 export {JoiValidateConfig} from './validate.config';
 export {validateBody} from './validateBody.middleware';

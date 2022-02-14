@@ -18,5 +18,5 @@ export {parseQueryParams, MongoParams, MongoRequest, apiKeyValidator, addUpdated
 export {ApiController} from './api.controller';
 export {success} from './responses';
 
-export {validateBody, validateParams, metadataSchema, timemstampSchema, checkExists, JoiValidateConfig} from './validation';
+export {validateBody, validateParams, metadataSchema, timemstampSchema, checkExists, checkExistsInUserOrSystem, JoiValidateConfig} from './validation';
 export {JwtPayload, UserRequest, validateOwnershipOrSystem, validateOwnership, validateToken, addUserIdToQuery, addUserToBody, addIsSystemElementToQuery} from './user';
