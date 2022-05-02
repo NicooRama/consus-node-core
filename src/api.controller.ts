@@ -1,6 +1,7 @@
 import {success} from "./responses";
 import {NextFunction, Request, Response} from "express";
 import {MongoRequest} from "./middlewares/queryParams.middleware";
+import {Types} from "mongoose";
 
 export interface ApiMessages {
     created?: string,
@@ -53,7 +54,7 @@ export const ApiController = (model, messages: ApiMessages): ApiControllerReturn
         try {
             updated = await model.findOneAndUpdate(
                 {
-                    _id: id,
+                    _id: Types.ObjectId(id),
                 },
                 {$set: {...req.body}},
                 {new: true}
