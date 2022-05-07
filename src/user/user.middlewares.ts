@@ -10,7 +10,7 @@ export const addUserIdToQuery = ({
                                      exclusive = false,
                                      string = true, //if is string or ObjectId type
                                  } = {}) => async (req: UserRequest & MongoRequest, res: Response, next: NextFunction): Promise<void> => {
-    const userId = string ? req.user._id : Types.ObjectId(req.user._id);
+    const userId = string ? req.user?._id : Types.ObjectId(req.user?._id);
     if(exclusive) {
         req.mongoParams.query[key] = userId;
     }else {
@@ -49,7 +49,7 @@ export const validateOwnershipOrSystem = (model, {
                                  userKey = 'userId',
                                  string = true,
                                } = {}) => async (req: UserRequest, res: Response, next: NextFunction): Promise<void> => {
-    const userId = string ? req.user._id : Types.ObjectId(req.user._id);
+    const userId = string ? req.user?._id : Types.ObjectId(req.user?._id);
     const _id = Types.ObjectId(req.params[paramKey]);
     const result = await model.exists({_id, [userKey]: {$in: [userId, undefined, null]}});
     if(result){
