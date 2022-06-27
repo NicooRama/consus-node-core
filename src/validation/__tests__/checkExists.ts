@@ -1,5 +1,4 @@
 import {checkExistsInUserOrSystem} from "../checkExists";
-import { Types } from "mongoose";
 import {bodyError, Invalid} from "../../errors";
 
 describe('checkExists', () => {
@@ -49,7 +48,7 @@ describe('checkExists', () => {
 
         it('build property and user query successfully', async () => {
             model.exists.mockResolvedValueOnce(false);
-            const userId = new Types.ObjectId().toString();
+            const userId = "1";
             const callback = checkExistsInUserOrSystem(model, 'name', 'userId');
             await callback(req('foo', userId), res, next);
             expect(model.exists).toBeCalledWith({
@@ -63,7 +62,7 @@ describe('checkExists', () => {
 
         it('build property and params query successfully', async () => {
             model.exists.mockResolvedValueOnce(false);
-            const entityId = new Types.ObjectId().toString();
+            const entityId = "1";
             const callback = checkExistsInUserOrSystem(model, 'name', 'userId');
             await callback(req('foo', null, entityId), res, next);
             expect(model.exists).toBeCalledWith({
@@ -77,8 +76,8 @@ describe('checkExists', () => {
 
         it('build property, user and params query successfully', async () => {
             model.exists.mockResolvedValueOnce(false);
-            const userId = new Types.ObjectId().toString();
-            const entityId = new Types.ObjectId().toString();
+            const userId = "1";
+            const entityId = "2";
             const callback = checkExistsInUserOrSystem(model, 'name', 'userId');
             await callback(req('foo', userId, entityId), res, next);
             expect(model.exists).toBeCalledWith({
@@ -93,8 +92,8 @@ describe('checkExists', () => {
 
         it('throws error because entity exists', async () => {
             model.exists.mockResolvedValueOnce(true);
-            const userId = new Types.ObjectId().toString();
-            const entityId = new Types.ObjectId().toString();
+            const userId = "1";
+            const entityId = "2";
             const callback = checkExistsInUserOrSystem(model, 'name', 'userId');
             await callback(req('foo', userId, entityId), res, next);
             expect(next).toBeCalledWith(bodyError(new Invalid('name', 'is already in use')));
