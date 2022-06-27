@@ -15,7 +15,36 @@ export interface ApiControllerReturn {
     update: (Request, Response, NextFunction) => Promise<void>,
     find: (Request, Response, NextFunction) => Promise<void>,
     all: (Request, Response, NextFunction) => Promise<void>,
+    allOfUser: (Request, Response, NextFunction) => Promise<void>,
     remove: (Request, Response, NextFunction) => Promise<void>
+}
+
+//TODO: deshardcodear userId key y name key
+const filterDuplicatedBetweenSystemAndUserAggregation = () => {
+    const aggregations = [];
+    aggregations.push({
+        $sort: {
+            name: 1,
+            userId: 1,
+        }
+    })
+
+    /** Agrupo los que tiene el mismo nombre y obtengo el ultimo que, por el ordenamiento anterior, se que es el del usuario.
+     * (el del usuario tiene mas prioridad que el del sistema)
+     */
+    aggregations.push({ $group: {
+            _id: {name: "$name"},
+            entity: { $last: "$$ROOT" }
+        }}
+    )
+
+    /**
+     * Reemplazo el root con la estructura inicial, para no afectar las otras agregaciones.
+     */
+    aggregations.push(
+        { $replaceRoot: { newRoot: "$entity" } }
+    )
+    return aggregations;
 }
 
 export const ApiController = (model, messages: ApiMessages): ApiControllerReturn => {
@@ -37,6 +66,26 @@ export const ApiController = (model, messages: ApiMessages): ApiControllerReturn
             statement.limit(limit).skip(skip);
         }
         const documents = await statement.exec();
+        res.setHeader('X-Total-Count', await model.countDocuments(query));
+        res.json(documents);
+    };
+
+    const allOfUser = async (req: MongoRequest, res: Response) => {
+        let {query, projection, sort, skip, limit} = req.mongoParams;
+
+        const aggregations: any[] = [];
+        aggregations.push(...filterDuplicatedBetweenSystemAndUserAggregation());
+        if (sort) { aggregations.push({$sort: sort}) }
+        if (query) { aggregations.push({$match: query}) }
+        if (query) { aggregations.push({$match: query}) }
+
+        skip = !isNaN(skip) ? skip : 0;
+        aggregations.push({ $skip: skip })
+        if (!isNaN(limit)) { aggregations.push({ $limit: limit }) }
+
+        if (projection) { aggregations.push({$project: projection}) }
+
+        const documents = await model.aggregate(aggregations).exec();
         res.setHeader('X-Total-Count', await model.countDocuments(query));
         res.json(documents);
     };
@@ -85,6 +134,7 @@ export const ApiController = (model, messages: ApiMessages): ApiControllerReturn
     return {
         create,
         all,
+        allOfUser,
         find,
         update,
         remove,
