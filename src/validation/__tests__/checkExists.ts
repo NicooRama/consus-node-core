@@ -1,4 +1,4 @@
-import {checkExistsInUserOrSystem} from "../checkExists";
+import {checkExistsInSystem, checkExistsInUserOrSystem} from "../checkExists";
 import {bodyError, Invalid} from "../../errors";
 
 describe('checkExists', () => {
@@ -98,5 +98,67 @@ describe('checkExists', () => {
             await callback(req('foo', userId, entityId), res, next);
             expect(next).toBeCalledWith(bodyError(new Invalid('name', 'is already in use')));
         })
-    })
+    });
+
+    describe('checkExistsInSystem', () => {
+        const next = jest.fn();
+        const model = {
+            exists: jest.fn(),
+        }
+
+        const req = (name: string, entityId?: string): any => {
+            const result: any = {
+                body: {
+                    name
+                }
+            };
+            if(entityId){
+                result.params = {
+                    id: entityId
+                }
+            }
+            return result;
+        };
+
+        const res: any = {};
+
+        beforeEach(() => {
+            next.mockClear();
+            model.exists.mockClear();
+        })
+
+        it('build property query successfully', async () => {
+            model.exists.mockResolvedValueOnce(false);
+            const callback = checkExistsInSystem(model, 'name');
+            await callback(req('foo'), res, next);
+            expect(model.exists).toBeCalledWith({
+                name: {
+                    $regex: /^foo$/i
+                }
+            });
+            expect(next).toBeCalledWith();
+        });
+
+        it('build property and params query successfully', async () => {
+            model.exists.mockResolvedValueOnce(false);
+            const entityId = "1";
+            const callback = checkExistsInUserOrSystem(model, 'name');
+            await callback(req('foo', entityId), res, next);
+            expect(model.exists).toBeCalledWith({
+                name: {
+                    $regex: /^foo$/i
+                },
+                _id: {$ne: entityId}
+            });
+            expect(next).toBeCalledWith();
+        });
+
+        it('throws error because entity exists', async () => {
+            model.exists.mockResolvedValueOnce(true);
+            const entityId = "2";
+            const callback = checkExistsInUserOrSystem(model, 'name');
+            await callback(req('foo', entityId), res, next);
+            expect(next).toBeCalledWith(bodyError(new Invalid('name', 'is already in use')));
+        })
+    });
 })
