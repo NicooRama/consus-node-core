@@ -1,7 +1,29 @@
-import {checkExistsInSystem, checkExistsInUserOrSystem} from "../checkExists";
+import {checkExistsInSystem, checkExistsInUserOrSystem, nameRegex} from "../checkExists";
 import {bodyError, Invalid} from "../../errors";
 
 describe('checkExists', () => {
+    describe('nameRegex', () => {
+        const match = (word1: string, word2: string, expected = true) => {
+            expect(nameRegex(word1).test(word2)).toBe(expected);
+        }
+
+        it('matchs same word', () => {
+            match('foo','foo');
+        });
+
+        it('matchs same word with parentheses', () => {
+            match('(foo)','(foo)');
+        });
+
+        it('matchs insensitive case', () => {
+            match('foo','FOO');
+        });
+
+        it('dosen\'t match different words', () => {
+            match('foo','bar', false)
+        })
+    })
+
     describe('checkExistsInUserOrSystem', () => {
         const next = jest.fn();
         const model = {

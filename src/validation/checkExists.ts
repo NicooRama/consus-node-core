@@ -3,11 +3,15 @@ import {Invalid} from "../errors/Invalid";
 import {bodyError} from "../errors/error.factory";
 import {UserRequest} from "../user";
 
+export const nameRegex = (value) => {
+    return new RegExp(`^${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+}
+
 export const checkExistsInSystem = (model, property) => {
     return async (req: Request, res: Response, next: NextFunction) => {
         const value = req.body[property];
         const query: any = {
-            [property]: {$regex: new RegExp(`^${value}$`, 'i')}
+            [property]: {$regex: nameRegex(value)}
         };
         if(req.params && req.params.id) {
             query._id = {$ne: req.params.id}
@@ -32,7 +36,7 @@ export const existsInUserOrSystem = async (
 ) => {
     const value = entity[property];
     const query: any = {
-        [property]: {$regex: new RegExp(`^${value}$`, 'i')}
+        [property]: {$regex: nameRegex(value)}
     };
     if (userId) {
         query[userIdKey] = userId;
