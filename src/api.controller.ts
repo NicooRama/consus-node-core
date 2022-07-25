@@ -1,9 +1,9 @@
 import {success} from "./responses";
-import {NextFunction, Request, Response} from "express";
+import {NextFunction, Response} from "express";
 import {MongoRequest} from "./middlewares/queryParams.middleware";
 import {Types} from "mongoose";
-import {ApiLogger, LoggedRequest, Result} from "./logger";
-import {apiLogging, ApiLogging, emptyApiLogging} from "./api.logging";
+import {LoggedRequest} from "./logger";
+import {ApiLogging, emptyApiLogging} from "./api.logging";
 
 export interface ApiMessages {
     created?: string,
@@ -65,8 +65,8 @@ export const ApiController = (
             return next(error);
         }
         entityCreated.__v = undefined;
-        logging.create.finish(req);
         res.json(success(messages.created, entityCreated));
+        logging.create.finish(req);
     };
 
     const all = async (req: MongoRequest & LoggedRequest, res: Response, next: NextFunction) => {
@@ -90,9 +90,9 @@ export const ApiController = (
             logging.all.countError(req,error);
             return next(error);
         }
-        logging.all.finish(req);
         res.setHeader('X-Total-Count', count);
         res.json(documents);
+        logging.all.finish(req);
     };
 
     const allOfUser = async (req: MongoRequest & LoggedRequest, res: Response, next: NextFunction) => {
@@ -126,9 +126,9 @@ export const ApiController = (
             logging.allOfUser.countError(req, error);
             return next(error);
         }
-        logging.allOfUser.finish(req);
         res.setHeader('X-Total-Count', count);
         res.json(documents);
+        logging.allOfUser.finish(req);
     };
 
     const find = async (req: MongoRequest & LoggedRequest, res: Response, next: NextFunction) => {
@@ -142,8 +142,8 @@ export const ApiController = (
             logging.find.error(req, error);
             return next(error);
         }
-        logging.find.finish(req);
         res.json(document);
+        logging.find.finish(req);
     };
 
     const update = async (req: LoggedRequest & MongoRequest, res: Response, next: NextFunction) => {
@@ -164,8 +164,8 @@ export const ApiController = (
             return next(error);
         }
         updated.__v = undefined;
-        logging.update.finish(req);
         res.json(success(messages.updated, updated));
+        logging.update.finish(req);
     };
 
     const remove = async (req: LoggedRequest & MongoRequest, res: Response, next: NextFunction) => {
