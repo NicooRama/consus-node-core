@@ -2,6 +2,7 @@ import {ApiController} from "../api.controller";
 import {Types} from "mongoose";
 import {ApiLogger} from "../logger";
 import {v4 as uuidv4} from 'uuid'
+import {apiLogging} from "../api.logger";
 
 describe('ApiController', () => {
     const addReqLoggingParameters = (request) => {
@@ -23,10 +24,7 @@ describe('ApiController', () => {
         notFound: 'foo not found',
     }
 
-    const logging = {
-        logger: new ApiLogger(),
-        entityName: 'Document',
-    }
+    const logging = apiLogging(new ApiLogger(), 'Document');
 
     const res = {
         json: jest.fn(),

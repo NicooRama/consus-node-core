@@ -21,3 +21,4 @@ export {success} from './responses';
 
 export {validateBody, validateParams, metadataSchema, timemstampSchema, checkExists, checkExistsInSystem, existsInUserOrSystem, checkExistsInUserOrSystem, JoiValidateConfig} from './validation';
 export {JwtPayload, UserRequest, validateOwnershipOrSystem, validateOwnership, validateToken, addUserIdToQuery, addUserToBody, addIsSystemElementToQuery} from './user';
+export {apiLogging, ApiLogging} from './api.logger';

@@ -3,7 +3,7 @@ import {NextFunction, Request, Response} from "express";
 import {MongoRequest} from "./middlewares/queryParams.middleware";
 import {Types} from "mongoose";
 import {ApiLogger, LoggedRequest, Result} from "./logger";
-import pluralize from 'pluralize';
+import {apiLogging, ApiLogging, emptyApiLogging} from "./api.logger";
 
 export interface ApiMessages {
     created?: string,
@@ -52,55 +52,25 @@ const filterDuplicatedBetweenSystemAndUserAggregation = () => {
 export const ApiController = (
     model,
     messages: ApiMessages,
-    logging?: {
-        logger: ApiLogger,
-        entityName: string,
-    }
+    logging: ApiLogging = emptyApiLogging(),
 ): ApiControllerReturn => {
-    if(!logging) {
-        logging = {
-            logger: {
-                info: () => {},
-                error: () => {},
-            },
-            entityName: ''
-        } as any;
-    }
 
-    const {logger, entityName} = logging;
-    const entityNames = pluralize(entityName);
-
-    const create = async (req: LoggedRequest, res: Response, next: NextFunction) => {
-        logger.info(`Creating ${entityName}`, {
-            req,
-            result: Result.IN_PROGRESS,
-        });
-        let propertyCreated;
+    const create = async (req: LoggedRequest & MongoRequest, res: Response, next: NextFunction) => {
+        logging.create.start(req);
+        let entityCreated;
         try {
-            propertyCreated = await new model(req.body).save();
+            entityCreated = await new model(req.body).save();
         } catch (error) {
-            logger.error(`Error found on creating ${entityName}`, {
-                req,
-                error,
-            });
+            logging.create.error(req, error);
             return next(error);
         }
-        propertyCreated.__v = undefined;
-        logger.info(`${entityName} created successfully`, {
-            req,
-            result: Result.SUCCESS,
-        });
-        res.json(success(messages.created, propertyCreated));
+        entityCreated.__v = undefined;
+        logging.create.finish(req);
+        res.json(success(messages.created, entityCreated));
     };
 
     const all = async (req: MongoRequest & LoggedRequest, res: Response, next: NextFunction) => {
-        logger.info(`Looking for ${entityNames}`, {
-            req,
-            result: Result.IN_PROGRESS,
-            params: {
-                mongoParams: req.mongoParams
-            }
-        });
+        logging.all.start(req);
         const {query, projection, sort, skip, limit} = req.mongoParams;
         const statement = model.find(query, projection).sort(sort);
         if (skip !== null && limit !== null) {
@@ -110,41 +80,23 @@ export const ApiController = (
         try {
             documents = await statement.exec();
         } catch (error) {
-            logger.error(`Error found on looking for ${entityNames}`, {
-                req,
-                error,
-            });
+            logging.all.error(req, error);
             return next(error);
         }
         let count;
         try {
             count = await model.countDocuments(query);
         } catch (error) {
-            logger.error(`Error found on counting ${entityNames}`, {
-                req,
-                error,
-            });
+            logging.all.countError(req,error);
             return next(error);
         }
-        logger.info(`${entityNames} found successfully`, {
-            req,
-            result: Result.SUCCESS,
-            params: {
-                mongoParams: req.mongoParams
-            }
-        });
+        logging.all.finish(req);
         res.setHeader('X-Total-Count', count);
         res.json(documents);
     };
 
     const allOfUser = async (req: MongoRequest & LoggedRequest, res: Response, next: NextFunction) => {
-        logger.info(`Looking for user ${entityNames}`, {
-            req,
-            result: Result.IN_PROGRESS,
-            params: {
-                mongoParams: req.mongoParams
-            }
-        });
+        logging.allOfUser.start(req);
         let {query, projection, sort, skip, limit} = req.mongoParams;
 
         const aggregations: any[] = [];
@@ -163,10 +115,7 @@ export const ApiController = (
         try {
             documents = await model.aggregate(aggregations).exec();
         } catch (error) {
-            logger.error(`Error found on looking for user ${entityNames}`, {
-                req,
-                error,
-            });
+            logging.allOfUser.error(req, error);
             return next(error);
         }
         //fixme: el count deberia ser otro aggregation
@@ -174,67 +123,31 @@ export const ApiController = (
         try {
             count = await model.countDocuments(query);
         } catch (error) {
-            logger.error(`Error found on counting user ${entityNames}`, {
-                req,
-                error,
-            });
+            logging.allOfUser.countError(req, error);
             return next(error);
         }
-        logger.info(`User ${entityNames} found successfully`, {
-            req,
-            result: Result.SUCCESS,
-            params: {
-                mongoParams: req.mongoParams
-            }
-        });
+        logging.allOfUser.finish(req);
         res.setHeader('X-Total-Count', count);
         res.json(documents);
     };
 
     const find = async (req: MongoRequest & LoggedRequest, res: Response, next: NextFunction) => {
-        logger.info(`Looking for ${entityName}`, {
-            req,
-            result: Result.IN_PROGRESS,
-            params: {
-                id: req.params.id,
-                mongoParams: req.mongoParams
-            }
-        });
+        logging.find.start(req);
         const {id} = req.params;
         const {projection} = req.mongoParams;
         let document
         try {
             document = await model.findById(id, projection);
         } catch (error) {
-            logger.error(`Error found on looking for ${entityName}`, {
-                req,
-                error,
-                params: {
-                    id: req.params.id,
-                    mongoParams: req.mongoParams
-                }
-            });
+            logging.find.error(req, error);
             return next(error);
         }
-        logger.info(`${entityName} found`, {
-            req,
-            result: Result.SUCCESS,
-            params: {
-                id: req.params.id,
-                mongoParams: req.mongoParams
-            }
-        });
+        logging.find.finish(req);
         res.json(document);
     };
 
-    const update = async (req: LoggedRequest, res: Response, next: NextFunction) => {
-        logger.info(`Updating ${entityName}`, {
-            req,
-            result: Result.IN_PROGRESS,
-            params: {
-                id: req.params.id,
-            }
-        });
+    const update = async (req: LoggedRequest & MongoRequest, res: Response, next: NextFunction) => {
+        logging.update.start(req);
         const {id} = req.params;
         let updated;
         try {
@@ -247,34 +160,16 @@ export const ApiController = (
                 {new: true}
             );
         } catch (error) {
-            logger.error(`Error found on updating for ${entityName}`, {
-                req,
-                error,
-                params: {
-                    id: req.params.id,
-                }
-            });
+            logging.update.error(req, error);
             return next(error);
         }
         updated.__v = undefined;
-        logger.info(`${entityName} updated`, {
-            req,
-            result: Result.SUCCESS,
-            params: {
-                id: req.params.id,
-            }
-        });
+        logging.update.finish(req);
         res.json(success(messages.updated, updated));
     };
 
-    const remove = async (req: LoggedRequest, res: Response, next: NextFunction) => {
-        logger.info(`Removing ${entityName}`, {
-            req,
-            result: Result.IN_PROGRESS,
-            params: {
-                id: req.params.id,
-            }
-        });
+    const remove = async (req: LoggedRequest & MongoRequest, res: Response, next: NextFunction) => {
+        logging.remove.start(req);
         const {id} = req.params;
         let removed;
         try {
@@ -285,33 +180,17 @@ export const ApiController = (
                 },
             );
         } catch (error) {
-            logger.error(`Error found on removing for ${entityName}`, {
-                req,
-                error,
-                params: {
-                    id: req.params.id,
-                }
-            });
+            logging.remove.error(req, error);
             return next(error);
         }
         const wasRemoved = removed.deletedCount > 0;
-        const message = wasRemoved ? messages.removed : messages.notFound;
+        let message;
         if(wasRemoved) {
-            logger.info(`${entityName} removed`, {
-                req,
-                result: Result.SUCCESS,
-                params: {
-                    id: req.params.id,
-                }
-            });
+            message = messages.removed;
+            logging.remove.finish(req);
         } else {
-            logger.info(`${entityName} not found`, {
-                req,
-                result: Result.FAIL,
-                params: {
-                    id: req.params.id,
-                }
-            });
+            message = messages.notFound;
+            logging.remove.finishWithoutChanges(req);
         }
         res.json(success(message, removed));
     };
