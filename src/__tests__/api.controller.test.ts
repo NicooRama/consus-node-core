@@ -2,7 +2,7 @@ import {ApiController} from "../api.controller";
 import {Types} from "mongoose";
 import {ApiLogger} from "../logger";
 import {v4 as uuidv4} from 'uuid'
-import {apiLogging} from "../api.logger";
+import {apiLogging} from "../api.logging";
 
 describe('ApiController', () => {
     const addReqLoggingParameters = (request) => {

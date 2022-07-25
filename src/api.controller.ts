@@ -3,7 +3,7 @@ import {NextFunction, Request, Response} from "express";
 import {MongoRequest} from "./middlewares/queryParams.middleware";
 import {Types} from "mongoose";
 import {ApiLogger, LoggedRequest, Result} from "./logger";
-import {apiLogging, ApiLogging, emptyApiLogging} from "./api.logger";
+import {apiLogging, ApiLogging, emptyApiLogging} from "./api.logging";
 
 export interface ApiMessages {
     created?: string,

@@ -157,7 +157,7 @@ export const apiLogging = (logger, entityName): ApiLogging => {
                 req,
                 result: Result.IN_PROGRESS,
                 params: {
-                    id: req.params.id,
+                    ...req.params,
                     mongoParams: req.mongoParams
                 }
             });
@@ -167,7 +167,7 @@ export const apiLogging = (logger, entityName): ApiLogging => {
                 req,
                 error,
                 params: {
-                    id: req.params.id,
+                    ...req.params,
                     mongoParams: req.mongoParams
                 }
             });
@@ -177,7 +177,7 @@ export const apiLogging = (logger, entityName): ApiLogging => {
                 req,
                 result: Result.SUCCESS,
                 params: {
-                    id: req.params.id,
+                    ...req.params,
                     mongoParams: req.mongoParams
                 }
             });
@@ -190,7 +190,7 @@ export const apiLogging = (logger, entityName): ApiLogging => {
                 req,
                 result: Result.IN_PROGRESS,
                 params: {
-                    id: req.params.id,
+                    ...req.params,
                 }
             });
         },
@@ -199,7 +199,7 @@ export const apiLogging = (logger, entityName): ApiLogging => {
                 req,
                 error,
                 params: {
-                    id: req.params.id,
+                    ...req.params,
                 }
             });
         },
@@ -208,7 +208,7 @@ export const apiLogging = (logger, entityName): ApiLogging => {
                 req,
                 result: Result.SUCCESS,
                 params: {
-                    id: req.params.id,
+                    ...req.params,
                 }
             });
         }
@@ -220,7 +220,7 @@ export const apiLogging = (logger, entityName): ApiLogging => {
                 req,
                 result: Result.IN_PROGRESS,
                 params: {
-                    id: req.params.id,
+                    ...req.params,
                 }
             });
         },
@@ -229,7 +229,7 @@ export const apiLogging = (logger, entityName): ApiLogging => {
                 req,
                 error,
                 params: {
-                    id: req.params.id,
+                    ...req.params,
                 }
             });
         },
@@ -238,7 +238,7 @@ export const apiLogging = (logger, entityName): ApiLogging => {
                 req,
                 result: Result.SUCCESS,
                 params: {
-                    id: req.params.id,
+                    ...req.params,
                 }
             });
         },
@@ -247,7 +247,7 @@ export const apiLogging = (logger, entityName): ApiLogging => {
                 req,
                 result: Result.FAIL,
                 params: {
-                    id: req.params.id,
+                    ...req.params,
                 }
             });
         }
