@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import {ApiLogger} from "../logger/logger.classes";
 import {ApiError} from "./ApiError";
 import {LoggedRequest} from "../logger/logger.interfaces";
+import {ProviderError} from "./ProviderError";
 
 /**
  * Crea un middleware para el manejo de errores segun la arquitectura definida para las aplicaciones de 123.
@@ -16,6 +17,12 @@ export const createErrorHandlerMiddleware = (logger: ApiLogger) => {
       logger.error(`${error.message} ${extraDetails ? JSON.stringify(extraDetails) : '' }`, {req, error});
       return res.status(error.status).json({...error, name: undefined});
     }
+    if (err.name === 'ProviderError') {
+      const providerError = err as ProviderError;
+      const responseData = providerError.axiosError?.response?.data;
+      logger.error(responseData ? JSON.stringify(responseData) : 'Unknown error', {req, error: err})
+    }
+
     next(err);
   };
 };

@@ -1,4 +1,5 @@
 export {
+    ProviderError,
     JoiError,
     JoiErrors,
     Invalid,
