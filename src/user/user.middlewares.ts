@@ -37,7 +37,12 @@ export const validateOwnership = (model, {
                                } = {}) => async (req: UserRequest, res: Response, next: NextFunction): Promise<void> => {
     const userId = string ? req.user._id : Types.ObjectId(req.user._id);
     const _id = Types.ObjectId(req.params[paramKey]);
-    const result = await model.exists({_id, [userKey]: userId});
+    let result;
+    try {
+        result = await model.exists({_id, [userKey]: userId});
+    } catch (e) {
+        return next(e);
+    }
     if(result){
         return next();
     }
@@ -51,7 +56,12 @@ export const validateOwnershipOrSystem = (model, {
                                } = {}) => async (req: UserRequest, res: Response, next: NextFunction): Promise<void> => {
     const userId = string ? req.user?._id : Types.ObjectId(req.user?._id);
     const _id = Types.ObjectId(req.params[paramKey]);
-    const result = await model.exists({_id, [userKey]: {$in: [userId, undefined, null]}});
+    let result;
+    try {
+        result = await model.exists({_id, [userKey]: {$in: [userId, undefined, null]}});
+    } catch (e) {
+        return next(e);
+    }
     if(result){
         return next();
     }

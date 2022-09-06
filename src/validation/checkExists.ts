@@ -16,7 +16,12 @@ export const checkExistsInSystem = (model, property) => {
         if(req.params && req.params.id) {
             query._id = {$ne: req.params.id}
         };
-        const exists = await model.exists(query);
+        let exists;
+        try {
+            exists = await model.exists(query);
+        } catch (e) {
+            return next(e);
+        }
         if(!exists) {
             return next();
         }
@@ -49,16 +54,21 @@ export const existsInUserOrSystem = async (
 
 export const checkExistsInUserOrSystem = (model, property, userIdKey = 'userId') => {
     return async (req: UserRequest, res: Response, next: NextFunction) => {
-        const exists = await existsInUserOrSystem(
-            {
-                model,
-                entity: req.body,
-                property,
-                userId: req.user?._id,
-                params: req.params as any,
-                userIdKey,
-            }
-        )
+        let exists;
+        try {
+            exists = await existsInUserOrSystem(
+                {
+                    model,
+                    entity: req.body,
+                    property,
+                    userId: req.user?._id,
+                    params: req.params as any,
+                    userIdKey,
+                }
+            )
+        } catch (e) {
+            return next(e);
+        }
         if(!exists) {
             return next();
         }
