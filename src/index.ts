@@ -9,7 +9,8 @@ export {
     bodyError,
     paramsError,
     joiBodyError,
-    joiParamsError
+    joiParamsError,
+    uncaughtExceptionHandler
 } from './errors';
 
 export {createLogger, Result, Level, Log, ApiLogger, logId, LoggedRequest} from './logger';

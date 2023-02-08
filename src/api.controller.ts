@@ -103,7 +103,6 @@ export const ApiController = (
         aggregations.push(...filterDuplicatedBetweenSystemAndUserAggregation());
         if (sort) { aggregations.push({$sort: sort}) }
         if (query) { aggregations.push({$match: query}) }
-        if (query) { aggregations.push({$match: query}) } //TODO: por que esta doble?
 
         skip = !isNaN(skip) ? skip : 0;
         aggregations.push({ $skip: skip })
