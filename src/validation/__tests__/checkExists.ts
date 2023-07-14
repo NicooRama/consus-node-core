@@ -1,5 +1,7 @@
-import {checkExistsInSystem, checkExistsInUserOrSystem, nameRegex} from "../checkExists";
+import {checkExistsInSystem, checkExistsInUserOrSystem, exists, nameRegex, validateExists} from "../checkExists";
 import {bodyError, Invalid} from "../../errors";
+import {MongoMemoryServer} from "mongodb-memory-server";
+import mongoose from "mongoose";
 
 describe('checkExists', () => {
     describe('nameRegex', () => {
@@ -21,8 +23,138 @@ describe('checkExists', () => {
 
         it('dosen\'t match different words', () => {
             match('foo','bar', false)
+        });
+    });
+
+    describe('validateExists', () => {
+        let mongoServer: MongoMemoryServer;
+        let model;
+
+        beforeAll(async () => {
+            mongoServer = await MongoMemoryServer.create();
+            const mongoUri = mongoServer.getUri();
+
+            await mongoose.connect(mongoUri, {
+                useNewUrlParser: true,
+                useUnifiedTopology: true,
+            });
+
+            const modelSchema = new mongoose.Schema({
+                name: String,
+                userId: String,
+            });
+
+            model = mongoose.model('TestModel', modelSchema);
+        });
+
+        afterAll(async () => {
+            await mongoose.disconnect();
+            await mongoServer.stop();
+        });
+
+        beforeEach(async () => {
+            await mongoose.model('TestModel').deleteMany({});
         })
-    })
+
+        describe('exists', () => {
+            it('should return exists true because model exists', async () => {
+                const _id = new mongoose.Types.ObjectId();
+                await new model({_id, name: 'Foo', userId: '1'}).save();
+                const entity = {
+                    entityId: _id.toString(),
+                }
+                const transformer = (entity) => (
+                    {
+                        ...entity,
+                        entityId: mongoose.Types.ObjectId(entity.entityId)
+                    }
+                );
+                const result = await exists(model, entity, {
+                    modelProperty: '_id',
+                    entityProperty: 'entityId',
+                    transformer,
+                });
+                expect(result).toBe(true);
+            });
+
+            it('should use default transformer becasue transformer is not specified', async () => {
+                const _id = new mongoose.Types.ObjectId();
+                await new model({_id, name: 'Foo', userId: '1'}).save();
+                const entity = {
+                    entityId: _id,
+                }
+                const result = await exists(model, entity, {
+                    modelProperty: '_id',
+                    entityProperty: 'entityId',
+                });
+                expect(result).toBe(true);
+            });
+
+
+
+        });
+
+        describe('validateExists', () => {
+            it('should call next without error because model exists', async () => {
+                const _id = new mongoose.Types.ObjectId();
+                await new model({_id, name: 'Foo', userId: '1'}).save();
+                const entity = {
+                    entityId: _id.toString(),
+                }
+                const transformer = (entity) => (
+                    {
+                        ...entity,
+                        entityId: mongoose.Types.ObjectId(entity.entityId)
+                    }
+                );
+                const req: any = {
+                    body: entity,
+                };
+                const res: any = {};
+                const next = jest.fn();
+                const callback = validateExists({
+                    model,
+                    options: {
+                        modelProperty: '_id',
+                        entityProperty: 'entityId',
+                        transformer,
+                    }
+                });
+                await callback(req, res, next);
+                expect(next).toBeCalledWith();
+            });
+
+            it('should call next with error because model not exists', async () => {
+                const _id = new mongoose.Types.ObjectId();
+                await new model({_id: new mongoose.Types.ObjectId(), name: 'Foo', userId: '1'}).save();
+                const entity = {
+                    entityId: _id.toString(),
+                }
+                const transformer = (entity) => (
+                    {
+                        ...entity,
+                        entityId: mongoose.Types.ObjectId(entity.entityId)
+                    }
+                );
+                const req: any = {
+                    body: entity,
+                };
+                const res: any = {};
+                const next = jest.fn();
+                const callback = validateExists({
+                    model,
+                    options: {
+                        modelProperty: '_id',
+                        entityProperty: 'entityId',
+                        transformer,
+                    }
+                });
+                await callback(req, res, next);
+                expect(next).toBeCalledWith(bodyError(new Invalid('entityId', 'is not exists')));
+            });
+        })
+    });
+
 
     describe('checkExistsInUserOrSystem', () => {
         const next = jest.fn();

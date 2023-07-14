@@ -21,6 +21,21 @@ export {ApiController} from './api.controller';
 export {ApiService} from './api.service';
 export {success} from './responses';
 
-export {validateBody, validateParams, metadataSchema, timemstampSchema, checkExists, checkExistsInSystem, existsInUserOrSystem, checkExistsInUserOrSystem, JoiValidateConfig} from './validation';
+export {
+    validateBody,
+    validateParams,
+    metadataSchema,
+    timemstampSchema,
+    validateExists,
+    checkExists,
+    checkExistsInSystem,
+    existsInUserOrSystem,
+    checkExistsInUserOrSystem,
+    JoiValidateConfig,
+    exists,
+} from './validation';
+
+export type {ExistsOptions} from './validation/checkExists';
+
 export {JwtPayload, UserRequest, validateOwnershipOrSystem, validateOwnership, validateToken, addUserIdToQuery, addUserToBody, addIsSystemElementToQuery} from './user';
 export {apiLogging, ApiLogging} from './api.logging';

@@ -2,6 +2,7 @@ import {NextFunction, Request, Response} from "express";
 import {Invalid} from "../errors/Invalid";
 import {bodyError} from "../errors/error.factory";
 import {UserRequest} from "../user";
+import {Model} from "mongoose";
 
 export const nameRegex = (value) => {
     return new RegExp(`^${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
@@ -26,6 +27,48 @@ export const checkExistsInSystem = (model, property) => {
             return next();
         }
         next(bodyError(new Invalid(property, 'is already in use')))
+    }
+}
+
+export type ExistsOptions = {
+    modelProperty: string,
+    entityProperty: string,
+    transformer?: (value) => any,
+}
+
+export const exists = async (
+        model: Model<any>,
+        entity: any,
+        options: ExistsOptions
+) => {
+    let {modelProperty, entityProperty, transformer} = options;
+    if(!transformer) {
+        transformer = (value) => value;
+    }
+    const value = transformer(entity)[entityProperty];
+    const query: any = {
+        [modelProperty]: value
+    };
+    return await model.exists(query);
+}
+
+export const validateExists = (
+    {
+        model,
+        options: {modelProperty, entityProperty, transformer}
+    }: {model: Model<any>, options: ExistsOptions}
+) => {
+    return async (req: Request, res: Response, next: NextFunction) => {
+        let entityExists;
+        try {
+            entityExists = await exists(model, req.body, {modelProperty, entityProperty, transformer});
+        } catch (e) {
+            return next(e);
+        }
+        if(entityExists) {
+            return next();
+        }
+        next(bodyError(new Invalid(entityProperty, 'is not exists')))
     }
 }
 
