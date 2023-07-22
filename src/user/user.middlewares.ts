@@ -10,7 +10,7 @@ export const addUserIdToQuery = ({
                                      exclusive = false,
                                      string = true, //if is string or ObjectId type
                                  } = {}) => async (req: UserRequest & MongoRequest, res: Response, next: NextFunction): Promise<void> => {
-    const userId = string ? req.user?._id : Types.ObjectId(req.user?._id);
+    const userId = string ? req.user?._id : new Types.ObjectId(req.user?._id);
     if(exclusive) {
         req.mongoParams.query[key] = userId;
     }else {
@@ -26,7 +26,7 @@ export const addIsSystemElementToQuery = (key = 'userId') => async (req: UserReq
 
 
 export const addUserToBody = ({key = 'userId', string = true} = {}) => async (req: UserRequest, res: Response, next: NextFunction): Promise<void> => {
-    req.body[key] = string ? req.user._id : Types.ObjectId(req.user._id);
+    req.body[key] = string ? req.user._id : new Types.ObjectId(req.user._id);
     next();
 }
 
@@ -35,8 +35,8 @@ export const validateOwnership = (model, {
                                  userKey = 'userId',
                                  string = true,
                                } = {}) => async (req: UserRequest, res: Response, next: NextFunction): Promise<void> => {
-    const userId = string ? req.user._id : Types.ObjectId(req.user._id);
-    const _id = Types.ObjectId(req.params[paramKey]);
+    const userId = string ? req.user._id : new Types.ObjectId(req.user._id);
+    const _id = new Types.ObjectId(req.params[paramKey]);
     let result;
     try {
         result = await model.exists({_id, [userKey]: userId});
@@ -54,8 +54,8 @@ export const validateOwnershipOrSystem = (model, {
                                  userKey = 'userId',
                                  string = true,
                                } = {}) => async (req: UserRequest, res: Response, next: NextFunction): Promise<void> => {
-    const userId = string ? req.user?._id : Types.ObjectId(req.user?._id);
-    const _id = Types.ObjectId(req.params[paramKey]);
+    const userId = string ? req.user?._id : new Types.ObjectId(req.user?._id);
+    const _id = new Types.ObjectId(req.params[paramKey]);
     let result;
     try {
         result = await model.exists({_id, [userKey]: {$in: [userId, undefined, null]}});

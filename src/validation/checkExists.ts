@@ -49,7 +49,7 @@ export const exists = async (
     const query: any = {
         [modelProperty]: value
     };
-    return await model.exists(query);
+    return !!(await model.exists(query));
 }
 
 export const validateExists = (

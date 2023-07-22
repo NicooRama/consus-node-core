@@ -35,8 +35,6 @@ describe('checkExists', () => {
             const mongoUri = mongoServer.getUri();
 
             await mongoose.connect(mongoUri, {
-                useNewUrlParser: true,
-                useUnifiedTopology: true,
             });
 
             const modelSchema = new mongoose.Schema({
@@ -66,7 +64,7 @@ describe('checkExists', () => {
                 const transformer = (entity) => (
                     {
                         ...entity,
-                        entityId: mongoose.Types.ObjectId(entity.entityId)
+                        entityId: new mongoose.Types.ObjectId(entity.entityId)
                     }
                 );
                 const result = await exists(model, entity, {
@@ -77,7 +75,7 @@ describe('checkExists', () => {
                 expect(result).toBe(true);
             });
 
-            it('should use default transformer becasue transformer is not specified', async () => {
+            it('should use default transformer because transformer is not specified', async () => {
                 const _id = new mongoose.Types.ObjectId();
                 await new model({_id, name: 'Foo', userId: '1'}).save();
                 const entity = {
@@ -104,7 +102,7 @@ describe('checkExists', () => {
                 const transformer = (entity) => (
                     {
                         ...entity,
-                        entityId: mongoose.Types.ObjectId(entity.entityId)
+                        entityId: new mongoose.Types.ObjectId(entity.entityId)
                     }
                 );
                 const req: any = {
@@ -133,7 +131,7 @@ describe('checkExists', () => {
                 const transformer = (entity) => (
                     {
                         ...entity,
-                        entityId: mongoose.Types.ObjectId(entity.entityId)
+                        entityId: new mongoose.Types.ObjectId(entity.entityId)
                     }
                 );
                 const req: any = {

@@ -9,7 +9,7 @@
     "clean": "rimraf ./dist/",
     "prepublish": "npm run clean && tsc",
     "build": "npm run clean && tsc",
-    "unsafe:publish": "npm run test && git add . && git commit -m \"unsafe publish\" && git push origin master && npm version patch && npm run prepublish && npm publish",
+    "unsafe:publish": "npm run test:coverage && git add . && git commit -m \"unsafe publish\" && git push origin master && npm version patch && npm run prepublish && npm publish",
     "prepare": "husky install"
   },
   "dependencies": {
@@ -25,7 +25,7 @@
     "winston-daily-rotate-file": "^4.5.0"
   },
   "peerDependencies": {
-    "mongoose": "^5.10.2"
+    "mongoose": "^6.11.3"
   },
   "devDependencies": {
     "@types/express": "^4.17.6",
@@ -34,9 +34,10 @@
     "@types/mongoose": "^5.11.97",
     "@types/node": "^14.0.5",
     "date-format": "^4.0.3",
+    "husky": "^8.0.3",
     "jest": "^26.6.3",
     "mongodb-memory-server": "^8.13.0",
-    "mongoose": "^5.13.20",
+    "mongoose": "^6.11.3",
     "nodemon": "^2.0.4",
     "rimraf": "^3.0.2",
     "supertest": "^4.0.2",
@@ -44,8 +45,7 @@
     "ts-jest": "^26.5.6",
     "ts-node": "^8.10.1",
     "tsconfig-paths": "^3.9.0",
-    "typescript": "^3.9.3",
-    "husky": "^8.0.3"
+    "typescript": "^5.1.6"
   },
   "author": "",
   "license": "ISC",
