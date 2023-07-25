@@ -1,6 +1,7 @@
 import qs, {ParsedQs} from 'qs';
 import {Request, Response, NextFunction} from 'express';
 import {createObjectFromString} from "../utils";
+import {Types} from "mongoose";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface MongoParams {
@@ -16,73 +17,93 @@ export interface MongoRequest extends Request {
     mongoParams: MongoParams;
 }
 
-interface QueryCustomFilter {
+interface QueryModifier {
     value?: any;
     query: object;
     key: string;
 }
 
-const someFilter = ({value, query, key}: QueryCustomFilter) => {
-    // separo las keys
-    const keys = key.split('.');
-    const firstKey = keys.shift();
-    const reference = {};
-    //vuelvo a unir las keys menos la primera y lo paso a la funcion
-    const values = value.replace('some:', '').split('|');
-    if(values[0]) {
-        createObjectFromString(reference, keys.join('.'), {$in: values});
-        query[firstKey] = {$elemMatch: reference};
+export const Filter = (condition: (value: any) => boolean, modifier: (params: QueryModifier) => any) => (
+    {
+        condition,
+        modifier
     }
-    delete query[key];
-};
+)
 
-const containsFilter = ({value, query, key}: QueryCustomFilter) => {
-    query[key] = (new RegExp(value.replace('contains:', ''), 'i') as any);
-};
+export const someFilter = Filter(
+    (value: any) => value.startsWith('some:'),
+    ({value, query, key}) => {
+        // separo las keys
+        const keys = key.split('.');
+        const firstKey = keys.shift();
+        const reference = {};
+        //vuelvo a unir las keys menos la primera y lo paso a la funcion
+        const values = value.replace('some:', '').split('|');
+        if (values[0]) {
+            createObjectFromString(reference, keys.join('.'), {$in: values});
+            query[firstKey] = {$elemMatch: reference};
+        }
+        delete query[key];
+    }
+);
 
-const includesFilter = ({query, key}: QueryCustomFilter) => {
-    query[key] = {$in: (query[key] as string).split('|')} as any
-};
 
-const nullFilter = ({query, key}: QueryCustomFilter) => {
-    query[key] = null;
-};
+export const withIdFilter = Filter(
+    (value: any) => value.startsWith('withId:'),
+    ({value, query, key}) => {
+        const values = value.replace('withId:', '')
+            .split('|')
+            .map(id => new Types.ObjectId(id));
+        query[key] = {$in: values} as any;
+    }
+);
 
-const notNullFilter = ({query, key}: QueryCustomFilter) => {
-    query[key] = {$ne: null};
-};
+export const containsFilter = Filter(
+    (value: any) => value.startsWith('contains:'),
+    ({value, query, key}) => query[key] = (new RegExp(value.replace('contains:', ''), 'i') as any)
+);
+export const includesFilter = Filter(
+    (value: any) => value.includes('|'),
+    ({query, key}) => query[key] = {$in: (query[key] as string).split('|')} as any
+);
+
+export const nullFilter = Filter(
+    (value: any) => value === 'null',
+    ({query, key}) => query[key] = null
+);
+
+export const notNullFilter = Filter(
+    (value: any) => value === '!null',
+    ({query, key}) => query[key] = {$ne: null}
+);
+
+const filters = [
+    nullFilter,
+    notNullFilter,
+    containsFilter,
+    someFilter,
+    withIdFilter,
+    includesFilter
+]
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const parseFilters = (filters: string | string[] | ParsedQs | ParsedQs[]): any => {
-    const query = filters ? qs.parse(filters.toString(), {delimiter: ','}) : null;
+const parseFilters = (queryFilters: string | string[] | ParsedQs | ParsedQs[]): any => {
+    const query = queryFilters ? qs.parse(queryFilters.toString(), {delimiter: ','}) : null;
+    if (!query) return {};
 
-    if (query) {
-        Object.keys(query).forEach((key: string) => {
-            const value = query[key] as string;
+    Object.keys(query).forEach((key: string) => {
+        const value = query[key] as string;
 
-            if (value === 'null') {
-                nullFilter({query, key});
+        for (let i = 0; i < filters.length; i++) {
+            const filter = filters[i];
+            if (filter.condition(value)) {
+                filter.modifier({value, query, key});
                 return;
             }
-            if (value === '!null') {
-                notNullFilter(({query, key}));
-                return;
-            }
-            if (value.startsWith('contains:')) {
-                containsFilter({value, query, key});
-                return;
-            }
-            if (value.startsWith('some:')) {
-                someFilter({value, query, key});
-                return;
-            }
-            if (value.includes('|')) {
-                includesFilter({value, query, key})
-                return;
-            }
-        });
-    }
-    return query || {};
+        }
+    });
+
+    return query;
 };
 
 export const parseStringToObject = (fields, negativeValue = 0) => {
