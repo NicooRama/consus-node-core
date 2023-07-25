@@ -87,7 +87,7 @@ const filters = [
 ]
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const parseFilters = (queryFilters: string | string[] | ParsedQs | ParsedQs[]): any => {
+export const parseFilters = (queryFilters: string | string[] | ParsedQs | ParsedQs[]): any => {
     const query = queryFilters ? qs.parse(queryFilters.toString(), {delimiter: ','}) : null;
     if (!query) return {};
 
