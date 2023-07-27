@@ -16,6 +16,7 @@ type RemoveMethodLogging = MethodLogging & {finishWithoutChanges: MethodLoggingP
 
 export interface ApiLogging {
     create: MethodLogging,
+    createMany: MethodLogging,
     all: AllMethodLogging,
     allOfUser: AllMethodLogging,
     find: MethodLogging,
@@ -26,6 +27,11 @@ export interface ApiLogging {
 export const emptyApiLogging = (): ApiLogging => {
     return {
         create: {
+            start: () => {},
+            error: () => {},
+            finish: () => {}
+        },
+        createMany: {
             start: () => {},
             error: () => {},
             finish: () => {}
@@ -79,6 +85,27 @@ export const apiLogging = (logger, entityName): ApiLogging => {
         },
         finish: (req) => {
             logger.info(`${entityName} created successfully`, {
+                req,
+                result: Result.SUCCESS,
+            });
+        }
+    }
+
+    const createMany: MethodLogging = {
+        start: (req) => {
+            logger.info(`Creating ${entityNames}`, {
+                req,
+                result: Result.IN_PROGRESS,
+            });
+        },
+        error: (req, error) => {
+            logger.error(`Error found on creating ${entityNames}`, {
+                req,
+                error,
+            });
+        },
+        finish: (req) => {
+            logger.info(`${entityNames} created successfully`, {
                 req,
                 result: Result.SUCCESS,
             });
@@ -255,6 +282,7 @@ export const apiLogging = (logger, entityName): ApiLogging => {
 
     return {
         create,
+        createMany,
         all,
         allOfUser,
         find,

@@ -7,6 +7,7 @@ import {ApiLogging, emptyApiLogging} from "./api.logging";
 
 export interface ApiMessages {
     created?: string,
+    manyCreated?: string,
     updated?: string,
     removed?: string,
     notFound?: string,
@@ -14,6 +15,7 @@ export interface ApiMessages {
 
 export interface ApiControllerReturn {
     create: (Request, Response, NextFunction) => Promise<void>,
+    createMany: (Request, Response, NextFunction) => Promise<void>,
     update: (Request, Response, NextFunction) => Promise<void>,
     find: (Request, Response, NextFunction) => Promise<void>,
     all: (Request, Response, NextFunction) => Promise<void>,
@@ -67,6 +69,19 @@ export const ApiController = (
         entityCreated.__v = undefined;
         res.json(success(messages.created, entityCreated));
         logging.create.finish(req);
+    };
+    const createMany = async (req: LoggedRequest & MongoRequest, res: Response, next: NextFunction) => {
+        logging.createMany.start(req);
+        let entitiesCreated;
+        try {
+            entitiesCreated = await model.insertMany(req.body);
+        } catch (error) {
+            logging.createMany.error(req, error);
+            return next(error);
+        }
+        entitiesCreated.__v = undefined;
+        res.json(success(messages.manyCreated, entitiesCreated));
+        logging.createMany.finish(req);
     };
 
     const all = async (req: MongoRequest & LoggedRequest, res: Response, next: NextFunction) => {
@@ -196,6 +211,7 @@ export const ApiController = (
 
     return {
         create,
+        createMany,
         all,
         allOfUser,
         find,
