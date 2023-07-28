@@ -24,9 +24,15 @@ export const addIsSystemElementToQuery = (key = 'userId') => async (req: UserReq
     next();
 };
 
-
 export const addUserToBody = ({key = 'userId', string = true} = {}) => async (req: UserRequest, res: Response, next: NextFunction): Promise<void> => {
-    req.body[key] = string ? req.user._id : new Types.ObjectId(req.user._id);
+    const userId = string ? req.user._id : new Types.ObjectId(req.user._id);
+    if(Array.isArray(req.body)) {
+        req.body.forEach((item) => {
+            item[key] = userId;
+        });
+    } else {
+        req.body[key] = userId;
+    }
     next();
 }
 
