@@ -1,4 +1,11 @@
-import {checkExistsInSystem, checkExistsInUserOrSystem, exists, nameRegex, validateExists} from "../checkExists";
+import {
+    checkExistsInSystem,
+    checkExistsInUserOrSystem,
+    exists,
+    nameRegex,
+    validateExists,
+    validateManyExists
+} from "../checkExists";
 import {bodyError, Invalid} from "../../errors";
 import {MongoMemoryServer} from "mongodb-memory-server";
 import mongoose from "mongoose";
@@ -10,19 +17,19 @@ describe('checkExists', () => {
         }
 
         it('matchs same word', () => {
-            match('foo','foo');
+            match('foo', 'foo');
         });
 
         it('matchs same word with parentheses', () => {
-            match('(foo)','(foo)');
+            match('(foo)', '(foo)');
         });
 
         it('matchs insensitive case', () => {
-            match('foo','FOO');
+            match('foo', 'FOO');
         });
 
         it('dosen\'t match different words', () => {
-            match('foo','bar', false)
+            match('foo', 'bar', false)
         });
     });
 
@@ -34,8 +41,7 @@ describe('checkExists', () => {
             mongoServer = await MongoMemoryServer.create();
             const mongoUri = mongoServer.getUri();
 
-            await mongoose.connect(mongoUri, {
-            });
+            await mongoose.connect(mongoUri, {});
 
             const modelSchema = new mongoose.Schema({
                 name: String,
@@ -87,7 +93,6 @@ describe('checkExists', () => {
                 });
                 expect(result).toBe(true);
             });
-
 
 
         });
@@ -150,7 +155,82 @@ describe('checkExists', () => {
                 await callback(req, res, next);
                 expect(next).toBeCalledWith(bodyError(new Invalid('entityId', 'is not exists')));
             });
-        })
+        });
+
+        describe('validateManyExists', () => {
+            it('should call next without error because all entities exists', async () => {
+                const _id = new mongoose.Types.ObjectId();
+                const _id2 = new mongoose.Types.ObjectId();
+                await new model({_id, name: 'Foo', userId: '1'}).save();
+                await new model({_id: _id2, name: 'Foo2', userId: '1'}).save();
+                const transformer = (entity) => (
+                    {
+                        ...entity,
+                        entityId: new mongoose.Types.ObjectId(entity.entityId)
+                    }
+                );
+                const req: any = {
+                    body: [
+                        {
+                            entityId: _id.toString(),
+                        },
+                        {
+                            entityId: _id2.toString(),
+                        },
+                    ],
+                };
+                const res: any = {};
+                const next = jest.fn();
+                const callback = validateManyExists({
+                    model,
+                    options: {
+                        modelProperty: '_id',
+                        entityProperty: 'entityId',
+                        transformer,
+                    }
+                });
+                await callback(req, res, next);
+                expect(next).toBeCalledWith();
+            });
+            it('should call next with error because one of entities not exists', async () => {
+                const _id = new mongoose.Types.ObjectId();
+                const _id2 = new mongoose.Types.ObjectId();
+                const unexistsId = new mongoose.Types.ObjectId();
+                await new model({_id, name: 'Foo', userId: '1'}).save();
+                await new model({_id: _id2, name: 'Foo2', userId: '1'}).save();
+                const transformer = (entity) => (
+                    {
+                        ...entity,
+                        entityId: new mongoose.Types.ObjectId(entity.entityId)
+                    }
+                );
+                const req: any = {
+                    body: [
+                        {
+                            entityId: _id.toString(),
+                        },
+                        {
+                            entityId: unexistsId.toString(),
+                        },
+                        {
+                            entityId: _id2.toString(),
+                        },
+                    ],
+                };
+                const res: any = {};
+                const next = jest.fn();
+                const callback = validateManyExists({
+                    model,
+                    options: {
+                        modelProperty: '_id',
+                        entityProperty: 'entityId',
+                        transformer,
+                    }
+                });
+                await callback(req, res, next);
+                expect(next).toBeCalledWith(bodyError(new Invalid('entityId', `entities with [${unexistsId.toString()}] not exists`)));
+            });
+        });
     });
 
 
@@ -166,12 +246,12 @@ describe('checkExists', () => {
                     name
                 }
             };
-            if(userId){
+            if (userId) {
                 result.user = {
                     _id: userId
                 }
             }
-            if(entityId){
+            if (entityId) {
                 result.params = {
                     id: entityId
                 }
@@ -264,7 +344,7 @@ describe('checkExists', () => {
                     name
                 }
             };
-            if(entityId){
+            if (entityId) {
                 result.params = {
                     id: entityId
                 }

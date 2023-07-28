@@ -27,6 +27,7 @@ export {
     metadataSchema,
     timemstampSchema,
     validateExists,
+    validateManyExists,
     checkExists,
     checkExistsInSystem,
     existsInUserOrSystem,

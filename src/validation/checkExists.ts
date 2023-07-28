@@ -72,6 +72,34 @@ export const validateExists = (
     }
 }
 
+export const validateManyExists = (
+    {
+        model,
+        options: {modelProperty, entityProperty, transformer}
+    }: {model: Model<any>, options: ExistsOptions}
+) => {
+    return async (req: Request, res: Response, next: NextFunction) => {
+        let entitiesExists: boolean[];
+        let entities = req.body;
+
+        try {
+            entitiesExists = await Promise.all<boolean[]>(
+                entities.map(entity => exists(model, entity, {modelProperty, entityProperty, transformer}))
+            )
+        } catch (e) {
+            return next(e);
+        }
+        if(entitiesExists.every(exists => exists)) {
+            return next();
+        }
+        const notExistsIndex = entitiesExists.map((exists, i) => !exists ? i : undefined)
+            .filter(i => i !== undefined);
+        const notExistsEntities = notExistsIndex.map(i => entities[i]);
+        const logMessage = `entities with [${notExistsEntities.map(e => e[entityProperty]).join(', ')}] not exists`;
+        next(bodyError(new Invalid(entityProperty, logMessage)))
+    }
+}
+
 export const existsInUserOrSystem = async (
     {
         model,
