@@ -137,7 +137,7 @@ export const ApiController = (
         aggregations.push({ $skip: skip })
         if (!isNaN(limit)) { aggregations.push({ $limit: limit }) }
         if(lookup) {
-            aggregations.push(lookup);
+            aggregations.push(...lookup);
         }
 
         if (projection) { aggregations.push({$project: projection}) }

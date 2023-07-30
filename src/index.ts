@@ -40,3 +40,8 @@ export type {ExistsOptions} from './validation/checkExists';
 
 export {JwtPayload, UserRequest, validateOwnershipOrSystem, validateOwnership, validateToken, addUserIdToQuery, addUserToBody, addIsSystemElementToQuery} from './user';
 export {apiLogging, ApiLogging} from './api.logging';
+
+export {
+    addLookup,
+    addForeignLookupWithStringField,
+} from './middlewares/mongo.middlewares';
