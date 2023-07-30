@@ -11,6 +11,14 @@ export interface MongoParams {
     specialSort: string | null;
     skip: number;
     limit: number;
+    lookup?: {
+        from: string;
+        localField?: string;
+        foreignField?: string;
+        pipeline?: object[];
+        as: string;
+    };
+    populate?: string | string[] | object;
 }
 
 export interface MongoRequest extends Request {

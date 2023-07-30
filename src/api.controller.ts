@@ -86,10 +86,17 @@ export const ApiController = (
 
     const all = async (req: MongoRequest & LoggedRequest, res: Response, next: NextFunction) => {
         logging.all.start(req);
-        const {query, projection, sort, skip, limit} = req.mongoParams;
+        const {query, projection, sort, skip, limit, populate} = req.mongoParams;
         const statement = model.find(query, projection).sort(sort);
         if (skip !== null && limit !== null) {
             statement.limit(limit).skip(skip);
+        }
+        if(populate) {
+            if(Array.isArray(populate)) {
+                statement.populate(...populate);
+            } else {
+                statement.populate(populate);
+            }
         }
         let documents;
         try {
@@ -112,7 +119,14 @@ export const ApiController = (
 
     const allOfUser = async (req: MongoRequest & LoggedRequest, res: Response, next: NextFunction) => {
         logging.allOfUser.start(req);
-        let {query, projection, sort, skip, limit} = req.mongoParams;
+        let {
+            query,
+            projection,
+            sort,
+            skip,
+            limit,
+            lookup
+        } = req.mongoParams;
 
         const aggregations: any[] = [];
         aggregations.push(...filterDuplicatedBetweenSystemAndUserAggregation());
@@ -122,6 +136,9 @@ export const ApiController = (
         skip = !isNaN(skip) ? skip : 0;
         aggregations.push({ $skip: skip })
         if (!isNaN(limit)) { aggregations.push({ $limit: limit }) }
+        if(lookup) {
+            aggregations.push(lookup);
+        }
 
         if (projection) { aggregations.push({$project: projection}) }
 
