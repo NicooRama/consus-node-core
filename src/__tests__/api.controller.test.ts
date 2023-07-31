@@ -3,6 +3,9 @@ import {Types} from "mongoose";
 import {ApiLogger} from "../logger";
 import {v4 as uuidv4} from 'uuid'
 import {apiLogging} from "../api.logging";
+import {MongoMemoryServer} from "mongodb-memory-server";
+import mongoose from "mongoose";
+
 
 describe('ApiController', () => {
     const addReqLoggingParameters = (request) => {
@@ -84,6 +87,9 @@ describe('ApiController', () => {
             model.sort = jest.fn().mockReturnValue(model);
             model.limit = jest.fn().mockReturnValue(model);
             model.skip = jest.fn().mockReturnValue(model);
+            model.select = jest.fn().mockReturnValue(model);
+            model.populate = jest.fn().mockReturnValue(model);
+            model.lean = jest.fn().mockReturnValue(model);
             model.exec = jest.fn();
             model.countDocuments = jest.fn();
 
@@ -107,7 +113,8 @@ describe('ApiController', () => {
                 model.exec.mockResolvedValueOnce(documents);
                 model.countDocuments.mockResolvedValueOnce(2);
                 await controller.all(req, res, next);
-                expect(model.find).toBeCalledWith(req.mongoParams.query, req.mongoParams.projection);
+                expect(model.find).toBeCalledWith(req.mongoParams.query);
+                expect(model.select).toBeCalledWith(req.mongoParams.projection);
                 expect(model.sort).toBeCalledWith(req.mongoParams.sort);
                 expect(model.countDocuments).toBeCalledWith(req.mongoParams.query);
                 expect(res.setHeader).toBeCalledWith('X-Total-Count', 2)
@@ -127,7 +134,8 @@ describe('ApiController', () => {
                 model.exec.mockResolvedValueOnce(documents);
                 model.countDocuments.mockResolvedValueOnce(2);
                 await controller.all(req, res, next);
-                expect(model.find).toBeCalledWith(req.mongoParams.query, req.mongoParams.projection);
+                expect(model.find).toBeCalledWith(req.mongoParams.query);
+                expect(model.select).toBeCalledWith(req.mongoParams.projection);
                 expect(model.sort).toBeCalledWith(req.mongoParams.sort);
                 expect(model.limit).not.toBeCalled();
                 expect(model.skip).not.toBeCalled();
@@ -149,7 +157,8 @@ describe('ApiController', () => {
                 model.exec.mockResolvedValueOnce(documents);
                 model.countDocuments.mockResolvedValueOnce(2);
                 await controller.all(req, res, next);
-                expect(model.find).toBeCalledWith(req.mongoParams.query, req.mongoParams.projection);
+                expect(model.find).toBeCalledWith(req.mongoParams.query);
+                expect(model.select).toBeCalledWith(req.mongoParams.projection);
                 expect(model.sort).toBeCalledWith(req.mongoParams.sort);
                 expect(model.limit).not.toBeCalled();
                 expect(model.skip).not.toBeCalled();
@@ -171,7 +180,8 @@ describe('ApiController', () => {
                 model.exec.mockResolvedValueOnce(documents);
                 model.countDocuments.mockResolvedValueOnce(2);
                 await controller.all(req, res, next);
-                expect(model.find).toBeCalledWith(req.mongoParams.query, req.mongoParams.projection);
+                expect(model.find).toBeCalledWith(req.mongoParams.query);
+                expect(model.select).toBeCalledWith(req.mongoParams.projection);
                 expect(model.sort).toBeCalledWith(req.mongoParams.sort);
                 expect(model.limit).toBeCalledWith(1000);
                 expect(model.skip).toBeCalledWith(0);
@@ -433,5 +443,151 @@ describe('ApiController', () => {
 
     //TODO:
     describe('with mongo mock', () => {
+        let mongoServer: MongoMemoryServer;
+        let model;
+
+        beforeAll(async () => {
+            mongoServer = await MongoMemoryServer.create();
+            const mongoUri = mongoServer.getUri();
+
+            await mongoose.connect(mongoUri, {});
+
+            const modelSchema = new mongoose.Schema({
+                name: String,
+                userId: String,
+            });
+
+            model = mongoose.model('TestModel', modelSchema);
+        });
+
+        afterAll(async () => {
+            await mongoose.disconnect();
+            await mongoServer.stop();
+        });
+
+        beforeEach(async () => {
+            await mongoose.model('TestModel').deleteMany({});
+        })
+
+        describe('all', () => {
+            describe('projection', () => {
+                it('should returns only name field because projection is name string', async () => {
+                    const req = addReqLoggingParameters({
+                        mongoParams: {
+                            query: {},
+                            projection: 'name',
+                            sort: '-name',
+                        }
+                    });
+                    const _id = new Types.ObjectId();
+                    await model({_id, name: 'foo', userId: '1'}).save();
+                    const controller = ApiController(model, messages);
+                    await controller.all(req, res, next);
+                    expect(res.json).toBeCalledWith([{_id, name: 'foo'}])
+                });
+                it('should returns only name field because projection is {name: 1}', async () => {
+                    const req = addReqLoggingParameters({
+                        mongoParams: {
+                            query: {},
+                            projection: {name: 1},
+                            sort: '-name',
+                        }
+                    });
+                    const _id = new Types.ObjectId();
+                    await model({_id, name: 'foo', userId: '1'}).save();
+                    const controller = ApiController(model, messages);
+                    await controller.all(req, res, next);
+                    expect(res.json).toBeCalledWith([{_id, name: 'foo'}])
+                });
+                it('should returns full document because projection is empty', async () => {
+                    const req = addReqLoggingParameters({
+                        mongoParams: {
+                            query: {},
+                            projection: '',
+                            sort: '-name',
+                        }
+                    });
+                    const _id = new Types.ObjectId();
+                    await model({_id, name: 'foo', userId: '1'}).save();
+                    const controller = ApiController(model, messages);
+                    await controller.all(req, res, next);
+                    expect(res.json).toBeCalledWith([{_id, name: 'foo', userId: '1', __v: 0}])
+                });
+            });
+
+            describe('populate', () => {
+                let modelToPopulate;
+                let modelFromPopulate;
+
+                beforeAll(async () => {
+                    const schemaFromPopulate = new mongoose.Schema({
+                        name: String,
+                    });
+
+                    modelFromPopulate = mongoose.model('TestModelFromPopulate', schemaFromPopulate);
+
+                    const schemaToPopulate = new mongoose.Schema({
+                        name: String,
+                        testModelId: {type: String, ref: 'TestModel'},
+                        testModelFromPopulateId: {type: String, ref: 'TestModelFromPopulate'},
+                    });
+
+                    modelToPopulate = mongoose.model('TestModelToPopulate', schemaToPopulate);
+                });
+
+                beforeEach(async () => {
+                    await mongoose.model('TestModelToPopulate').deleteMany({});
+                    await mongoose.model('TestModelFromPopulate').deleteMany({});
+
+                });
+
+                it('should populate TestModelToPopulate with TestModel', async () => {
+                    const testModelDocument = await model({name: 'testModel', userId: '1'}).save();
+                    const testModelToPopulateDocument = await modelToPopulate({
+                        name: 'testModelToPopulate',
+                        testModelId: testModelDocument._id.toString()
+                    }).save();
+                    const req = addReqLoggingParameters({
+                        mongoParams: {
+                            query: {},
+                            populate: ['testModelId'],
+                        },
+                    });
+                    const controller = ApiController(modelToPopulate, messages);
+                    await controller.all(req, res, next);
+                    expect(res.json).toBeCalledWith([{
+                        __v: 0,
+                        _id: testModelToPopulateDocument._id,
+                        name: 'testModelToPopulate',
+                        testModelId: {_id: testModelDocument._id, name: 'testModel', userId: '1', __v: 0}
+                    }]);
+                });
+
+                it('should populate TestModelToPopulate with TestModel and TestModelFromPopulate', async () => {
+                    const testModelDocument = await model({name: 'testModel', userId: '1'}).save();
+                    const testModelFromPopulateDocument = await modelFromPopulate({name: 'testModelFromPopulate'}).save();
+                    const testModelToPopulateDocument = await modelToPopulate({
+                        name: 'testModelToPopulate',
+                        testModelId: testModelDocument._id.toString(),
+                        testModelFromPopulateId: testModelFromPopulateDocument._id.toString()
+                    }).save();
+                    const req = addReqLoggingParameters({
+                        mongoParams: {
+                            query: {},
+                            populate: ['testModelId', 'testModelFromPopulateId'],
+                        },
+                    });
+                    const controller = ApiController(modelToPopulate, messages);
+                    await controller.all(req, res, next);
+                    expect(res.json).toBeCalledWith([{
+                        __v: 0,
+                        _id: testModelToPopulateDocument._id,
+                        name: 'testModelToPopulate',
+                        testModelId: {_id: testModelDocument._id, name: 'testModel', userId: '1', __v: 0},
+                        testModelFromPopulateId: {_id: testModelFromPopulateDocument._id, name: 'testModelFromPopulate', __v: 0}
+                    }]);
+                })
+            });
+        })
     });
 })

@@ -1,4 +1,4 @@
-import {addForeignLookupWithStringField, addLookup} from "../mongo.middlewares";
+import {addForeignLookupWithStringField, addLookup, addPopulate, addProjection} from "../mongo.middlewares";
 
 describe('mongo.middlewares', () => {
     describe('addLookup', () => {
@@ -104,6 +104,72 @@ describe('mongo.middlewares', () => {
                ]
            )
            expect(next).toBeCalled();
+       });
+    });
+
+    describe('addPopulate', () => {
+        it('should add populate agreggations to query params', () => {
+            const req: any = {
+                mongoParams: {}
+            };
+            const res: any = {};
+            const next = jest.fn();
+
+            const populate = {
+                path: 'product',
+                select: 'name'
+            }
+
+            addPopulate(populate)(req, res, next);
+            expect(req.mongoParams.populate).toEqual(
+                [populate]
+            )
+            expect(next).toBeCalled();
+        })
+    });
+
+    describe('addProjection', () => {
+       it('should add projection to query params', () => {
+              const req: any = {
+                mongoParams: {}
+              };
+              const res: any = {};
+              const next = jest.fn();
+
+              const projection = {
+                name: 1,
+                price: 1
+              }
+
+              addProjection(projection)(req, res, next);
+              expect(req.mongoParams.projection).toEqual(
+                projection
+              )
+              expect(next).toBeCalled();
+       });
+       it('should merge projection before adding it to query params', () => {
+                const req: any = {
+                    mongoParams: {
+                        projection: {
+                            name: 1
+                        }
+                    }
+                };
+                const res: any = {};
+                const next = jest.fn();
+
+                const projection = {
+                    price: 1
+                }
+
+                addProjection(projection)(req, res, next);
+                expect(req.mongoParams.projection).toEqual(
+                    {
+                        name: 1,
+                        price: 1
+                    }
+                )
+                expect(next).toBeCalled();
        });
     });
 })

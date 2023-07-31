@@ -12,7 +12,7 @@ export interface MongoParams {
     skip: number;
     limit: number;
     lookup?: any[];
-    populate?: string | string[] | object;
+    populate?: any[];
 }
 
 export interface MongoRequest extends Request {

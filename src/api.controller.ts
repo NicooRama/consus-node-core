@@ -87,20 +87,24 @@ export const ApiController = (
     const all = async (req: MongoRequest & LoggedRequest, res: Response, next: NextFunction) => {
         logging.all.start(req);
         const {query, projection, sort, skip, limit, populate} = req.mongoParams;
-        const statement = model.find(query, projection).sort(sort);
+        //TODO: cambiar projection por select y testear
+        const statement = model.find(query).sort(sort);
         if (skip !== null && limit !== null) {
             statement.limit(limit).skip(skip);
         }
-        if(populate) {
-            if(Array.isArray(populate)) {
-                statement.populate(...populate);
-            } else {
-                statement.populate(populate);
+        if(populate && populate.length > 0) {
+            for(let i = 0; i < populate.length; i++) {
+                if(Array.isArray(populate[i])) {
+                    statement.populate(...populate[i]);
+                } else {
+                    statement.populate(populate[i]);
+                }
             }
         }
+        statement.select(projection)
         let documents;
         try {
-            documents = await statement.exec();
+            documents = await statement.lean().exec();
         } catch (error) {
             logging.all.error(req, error);
             return next(error);

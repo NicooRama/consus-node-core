@@ -1,3 +1,5 @@
+import {projectionToObject} from "../utils/mongo.utils";
+
 export const addLookup = (lookup: {
     from?: string;
     let?: any;
@@ -38,4 +40,19 @@ export const addForeignLookupWithStringField = (from: string, field: string, fin
         ],
         as: finalFieldName || field
     }, {singleElement: true})
+}
+
+export const addPopulate = (...populateSentences: any[]) => {
+    return (req, res, next) => {
+        req.mongoParams.populate = [...populateSentences];
+        next();
+    };
+}
+
+export const addProjection = (projection: Record<string, number>) => {
+    return (req, res, next) => {
+        const previousProjection = projectionToObject(req.mongoParams.projection);
+        req.mongoParams.projection = {...previousProjection, ...projection};
+        next();
+    };
 }

@@ -44,4 +44,8 @@ export {apiLogging, ApiLogging} from './api.logging';
 export {
     addLookup,
     addForeignLookupWithStringField,
+    addPopulate,
+    addProjection,
 } from './middlewares/mongo.middlewares';
+
+export {projectionToObject} from './utils/mongo.utils'
