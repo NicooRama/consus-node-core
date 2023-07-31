@@ -51,6 +51,18 @@ const filterDuplicatedBetweenSystemAndUserAggregation = () => {
     return aggregations;
 }
 
+const addPopulationToStatement = (statement, populate) => {
+    if(populate && populate.length > 0) {
+        for(let i = 0; i < populate.length; i++) {
+            if(Array.isArray(populate[i])) {
+                statement.populate(...populate[i]);
+            } else {
+                statement.populate(populate[i]);
+            }
+        }
+    }
+}
+
 export const ApiController = (
     model,
     messages: ApiMessages,
@@ -92,15 +104,7 @@ export const ApiController = (
         if (skip !== null && limit !== null) {
             statement.limit(limit).skip(skip);
         }
-        if(populate && populate.length > 0) {
-            for(let i = 0; i < populate.length; i++) {
-                if(Array.isArray(populate[i])) {
-                    statement.populate(...populate[i]);
-                } else {
-                    statement.populate(populate[i]);
-                }
-            }
-        }
+        addPopulationToStatement(statement, populate);
         statement.select(projection)
         let documents;
         try {
@@ -185,15 +189,18 @@ export const ApiController = (
         logging.update.start(req);
         const {id} = req.params;
         let updated;
+
         try {
-            updated = await model.findOneAndUpdate(
+            const statatement = model.findOneAndUpdate(
                 {
                     //@ts-ignore
                     _id: Types.ObjectId(id),
                 },
                 {$set: {...req.body}},
                 {new: true}
-            );
+            ).lean();
+            addPopulationToStatement(statatement, req.mongoParams?.populate)
+            updated = await statatement.exec();
         } catch (error) {
             logging.update.error(req, error);
             return next(error);

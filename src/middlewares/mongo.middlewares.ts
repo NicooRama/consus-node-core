@@ -44,6 +44,9 @@ export const addForeignLookupWithStringField = (from: string, field: string, fin
 
 export const addPopulate = (...populateSentences: any[]) => {
     return (req, res, next) => {
+        if(!req.mongoParams) {
+            req.mongoParams = {};
+        }
         req.mongoParams.populate = [...populateSentences];
         next();
     };

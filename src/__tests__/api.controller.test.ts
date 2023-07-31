@@ -347,9 +347,12 @@ describe('ApiController', () => {
         });
 
         describe('update', () => {
-            const model = {
-                findOneAndUpdate: jest.fn()
-            };
+            const model: any = {};
+            model.findOneAndUpdate = jest.fn().mockReturnValue(model);
+            model.populate = jest.fn().mockReturnValue(model);
+            model.lean = jest.fn().mockReturnValue(model);
+            model.exec = jest.fn().mockReturnValue(model);
+
             const req = (id, body) => (addReqLoggingParameters({
                 params: {
                     id,
@@ -363,7 +366,7 @@ describe('ApiController', () => {
             const controller = ApiController(model, messages, logging);
 
             it('updates document successfully', async () => {
-                model.findOneAndUpdate.mockResolvedValueOnce({name: 'foo'});
+                model.exec.mockResolvedValueOnce({name: 'foo'});
                 const id = new Types.ObjectId().toString();
                 await controller.update(req(id, {name: 'foo'}), res, next);
                 expect(model.findOneAndUpdate).toBeCalled();
@@ -371,7 +374,7 @@ describe('ApiController', () => {
             })
 
             it('calls next when update throws error', async () => {
-                model.findOneAndUpdate.mockRejectedValue(new Error('update error'));
+                model.exec.mockRejectedValue(new Error('update error'));
                 const id = new Types.ObjectId().toString();
                 await controller.update(req(id, {name: 'foo'}), res, next);
                 expect(model.findOneAndUpdate).toBeCalled();
@@ -380,7 +383,7 @@ describe('ApiController', () => {
             })
 
             it('updates document without logging', async () => {
-                model.findOneAndUpdate.mockResolvedValueOnce({name: 'foo'});
+                model.exec.mockResolvedValueOnce({name: 'foo'});
                 const controller = ApiController(model, messages);
                 const id = new Types.ObjectId().toString();
                 await controller.update(req(id, {name: 'foo'}), res, next);
@@ -441,10 +444,11 @@ describe('ApiController', () => {
         })
     });
 
-    //TODO:
     describe('with mongo mock', () => {
         let mongoServer: MongoMemoryServer;
-        let model;
+        let model
+        let modelToPopulate;
+        let modelFromPopulate;
 
         beforeAll(async () => {
             mongoServer = await MongoMemoryServer.create();
@@ -458,6 +462,20 @@ describe('ApiController', () => {
             });
 
             model = mongoose.model('TestModel', modelSchema);
+
+            const schemaFromPopulate = new mongoose.Schema({
+                name: String,
+            });
+
+            modelFromPopulate = mongoose.model('TestModelFromPopulate', schemaFromPopulate);
+
+            const schemaToPopulate = new mongoose.Schema({
+                name: String,
+                testModelId: {type: String, ref: 'TestModel'},
+                testModelFromPopulateId: {type: String, ref: 'TestModelFromPopulate'},
+            });
+
+            modelToPopulate = mongoose.model('TestModelToPopulate', schemaToPopulate);
         });
 
         afterAll(async () => {
@@ -467,6 +485,8 @@ describe('ApiController', () => {
 
         beforeEach(async () => {
             await mongoose.model('TestModel').deleteMany({});
+            await mongoose.model('TestModelToPopulate').deleteMany({});
+            await mongoose.model('TestModelFromPopulate').deleteMany({});
         })
 
         describe('all', () => {
@@ -516,31 +536,6 @@ describe('ApiController', () => {
             });
 
             describe('populate', () => {
-                let modelToPopulate;
-                let modelFromPopulate;
-
-                beforeAll(async () => {
-                    const schemaFromPopulate = new mongoose.Schema({
-                        name: String,
-                    });
-
-                    modelFromPopulate = mongoose.model('TestModelFromPopulate', schemaFromPopulate);
-
-                    const schemaToPopulate = new mongoose.Schema({
-                        name: String,
-                        testModelId: {type: String, ref: 'TestModel'},
-                        testModelFromPopulateId: {type: String, ref: 'TestModelFromPopulate'},
-                    });
-
-                    modelToPopulate = mongoose.model('TestModelToPopulate', schemaToPopulate);
-                });
-
-                beforeEach(async () => {
-                    await mongoose.model('TestModelToPopulate').deleteMany({});
-                    await mongoose.model('TestModelFromPopulate').deleteMany({});
-
-                });
-
                 it('should populate TestModelToPopulate with TestModel', async () => {
                     const testModelDocument = await model({name: 'testModel', userId: '1'}).save();
                     const testModelToPopulateDocument = await modelToPopulate({
@@ -584,10 +579,66 @@ describe('ApiController', () => {
                         _id: testModelToPopulateDocument._id,
                         name: 'testModelToPopulate',
                         testModelId: {_id: testModelDocument._id, name: 'testModel', userId: '1', __v: 0},
-                        testModelFromPopulateId: {_id: testModelFromPopulateDocument._id, name: 'testModelFromPopulate', __v: 0}
+                        testModelFromPopulateId: {
+                            _id: testModelFromPopulateDocument._id,
+                            name: 'testModelFromPopulate',
+                            __v: 0
+                        }
                     }]);
                 })
             });
-        })
+        });
+
+        describe('update', () => {
+            it('should update document', async () => {
+                const _id = new Types.ObjectId();
+                await model({_id, name: 'foo', userId: '1'}).save();
+                const req = addReqLoggingParameters({
+                    params: {
+                        id: _id.toString(),
+                    },
+                    body: {
+                        name: 'bar',
+                    }
+                });
+                const controller = ApiController(model, messages);
+                await controller.update(req, res, next);
+                expect(res.json).toBeCalledWith({
+                    message: 'foo updated',
+                    data: {name: 'bar', userId: '1', _id, __v: undefined}
+                })
+            })
+
+            it('should update document and return it populated', async () => {
+                const testModelDocument = await model({name: 'testModel', userId: '1'}).save();
+                const testModelToPopulateDocument = await modelToPopulate({
+                    name: 'testModelToPopulate',
+                    testModelId: testModelDocument._id.toString(),
+                }).save();
+
+                const req = addReqLoggingParameters({
+                    mongoParams: {
+                        populate: ['testModelId'],
+                    },
+                    params: {
+                        id: testModelToPopulateDocument._id.toString(),
+                    },
+                    body: {
+                        name: 'bar',
+                    }
+                });
+                const controller = ApiController(modelToPopulate, messages);
+                await controller.update(req, res, next);
+                expect(res.json).toBeCalledWith({
+                    message: 'foo updated', data:
+                        {
+                            name: 'bar',
+                            _id: testModelToPopulateDocument._id,
+                            testModelId: {_id: testModelDocument._id, name: 'testModel', userId: '1', __v: 0},
+                            __v: undefined
+                        }
+                })
+            })
+        });
     });
 })
