@@ -305,9 +305,12 @@ describe('ApiController', () => {
         });
 
         describe('find', () => {
-            const model = {
-                findById: jest.fn()
-            };
+            const model: any = {};
+            model.findById = jest.fn().mockReturnValue(model);
+            model.select = jest.fn().mockReturnValue(model);
+            model.populate = jest.fn().mockReturnValue(model);
+            model.lean = jest.fn().mockReturnValue(model);
+            model.exec = jest.fn();
             const req = (id) => (addReqLoggingParameters({
                 params: {
                     id,
@@ -320,28 +323,28 @@ describe('ApiController', () => {
             const controller = ApiController(model, messages, logging);
 
             it('finds document successfully', async () => {
-                model.findById.mockResolvedValueOnce('foo');
+                model.exec.mockResolvedValueOnce('foo');
                 const id = new Types.ObjectId().toString();
                 await controller.find(req(id), res, next);
-                expect(model.findById).toBeCalledWith(id, '');
+                expect(model.findById).toBeCalledWith(id);
                 expect(res.json).toBeCalledWith('foo');
             })
 
             it('calls next when findById throws error', async () => {
-                model.findById.mockRejectedValue(new Error('find error'));
+                model.exec.mockRejectedValue(new Error('find error'));
                 const id = new Types.ObjectId().toString();
                 await controller.find(req(id), res, next);
-                expect(model.findById).toBeCalledWith(id, '');
+                expect(model.findById).toBeCalledWith(id);
                 expect(next).toBeCalledWith(new Error('find error'));
                 expect(res.json).not.toBeCalled();
             });
 
             it('finds document without logging', async () => {
-                model.findById.mockResolvedValueOnce('foo');
+                model.exec.mockResolvedValueOnce('foo');
                 const controller = ApiController(model, messages);
                 const id = new Types.ObjectId().toString();
                 await controller.find(req(id), res, next);
-                expect(model.findById).toBeCalledWith(id, '');
+                expect(model.findById).toBeCalledWith(id);
                 expect(res.json).toBeCalled();
             })
         });

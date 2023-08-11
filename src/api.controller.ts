@@ -173,10 +173,13 @@ export const ApiController = (
     const find = async (req: MongoRequest & LoggedRequest, res: Response, next: NextFunction) => {
         logging.find.start(req);
         const {id} = req.params;
-        const {projection} = req.mongoParams;
+        const {projection, populate} = req.mongoParams;
+        const statement = model.findById(id);
+        addPopulationToStatement(statement, populate);
+        statement.select(projection)
         let document
         try {
-            document = await model.findById(id, projection);
+            document = await statement.lean().exec();
         } catch (error) {
             logging.find.error(req, error);
             return next(error);
