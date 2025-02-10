@@ -36,25 +36,27 @@ const filterDuplicatedBetweenSystemAndUserAggregation = () => {
     /** Agrupo los que tiene el mismo nombre y obtengo el ultimo que, por el ordenamiento anterior, se que es el del usuario.
      * (el del usuario tiene mas prioridad que el del sistema)
      */
-    aggregations.push({ $group: {
-            _id: {name: "$name"},
-            entity: { $last: "$$ROOT" }
-        }}
+    aggregations.push({
+            $group: {
+                _id: {name: "$name"},
+                entity: {$last: "$$ROOT"}
+            }
+        }
     )
 
     /**
      * Reemplazo el root con la estructura inicial, para no afectar las otras agregaciones.
      */
     aggregations.push(
-        { $replaceRoot: { newRoot: "$entity" } }
+        {$replaceRoot: {newRoot: "$entity"}}
     )
     return aggregations;
 }
 
 const addPopulationToStatement = (statement, populate) => {
-    if(populate && populate.length > 0) {
-        for(let i = 0; i < populate.length; i++) {
-            if(Array.isArray(populate[i])) {
+    if (populate && populate.length > 0) {
+        for (let i = 0; i < populate.length; i++) {
+            if (Array.isArray(populate[i])) {
                 statement.populate(...populate[i]);
             } else {
                 statement.populate(populate[i]);
@@ -99,7 +101,6 @@ export const ApiController = (
     const all = async (req: MongoRequest & LoggedRequest, res: Response, next: NextFunction) => {
         logging.all.start(req);
         const {query, projection, sort, skip, limit, populate} = req.mongoParams;
-        //TODO: cambiar projection por select y testear
         const statement = model.find(query).sort(sort);
         if (skip !== null && limit !== null) {
             statement.limit(limit).skip(skip);
@@ -117,7 +118,7 @@ export const ApiController = (
         try {
             count = await model.countDocuments(query);
         } catch (error) {
-            logging.all.countError(req,error);
+            logging.all.countError(req, error);
             return next(error);
         }
         res.setHeader('X-Total-Count', count);
@@ -138,17 +139,25 @@ export const ApiController = (
 
         const aggregations: any[] = [];
         aggregations.push(...filterDuplicatedBetweenSystemAndUserAggregation());
-        if (sort) { aggregations.push({$sort: sort}) }
-        if (query) { aggregations.push({$match: query}) }
+        if (sort) {
+            aggregations.push({$sort: sort})
+        }
+        if (query) {
+            aggregations.push({$match: query})
+        }
 
         skip = !isNaN(skip) ? skip : 0;
-        aggregations.push({ $skip: skip })
-        if (!isNaN(limit)) { aggregations.push({ $limit: limit }) }
-        if(lookup) {
+        aggregations.push({$skip: skip})
+        if (!isNaN(limit)) {
+            aggregations.push({$limit: limit})
+        }
+        if (lookup) {
             aggregations.push(...lookup);
         }
 
-        if (projection) { aggregations.push({$project: projection}) }
+        if (projection) {
+            aggregations.push({$project: projection})
+        }
 
         let documents;
         try {
@@ -230,7 +239,7 @@ export const ApiController = (
         }
         const wasRemoved = removed.deletedCount > 0;
         let message;
-        if(wasRemoved) {
+        if (wasRemoved) {
             message = messages.removed;
             logging.remove.finish(req);
         } else {

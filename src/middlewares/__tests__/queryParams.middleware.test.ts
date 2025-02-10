@@ -2,7 +2,8 @@ import {
     containsFilter,
     includesFilter,
     notNullFilter,
-    nullFilter, parseFilters,
+    nullFilter,
+    parseFilters,
     someFilter,
     withIdFilter
 } from "../queryParams.middleware";
@@ -166,6 +167,17 @@ describe('queryParams.middleware', () => {
                     age: {$ne: null},
                     productId: {$in: [new Types.ObjectId("64bfccc181a45f80d579faae"), new Types.ObjectId("64bfcccd3624493a31346321"), new Types.ObjectId("64bfccd26040a6ae1a831b33")]},
                     address: {$in: ['foo', 'bar']}
+                }
+                const result = parseFilters(query);
+                expect(result).toEqual(expected);
+            });
+
+            it('foo', () => {
+                const query = `variant=normal,observations=contains:Btate`;
+
+                const expected = {
+                    variant: 'normal',
+                    observations: (new RegExp('Btate', 'i') as any),
                 }
                 const result = parseFilters(query);
                 expect(result).toEqual(expected);

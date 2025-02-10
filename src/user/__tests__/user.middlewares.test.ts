@@ -44,5 +44,6 @@ describe('user.middlewares', () => {
             expect(req.body[1].userId).toBe(userId);
             expect(next).toBeCalledWith();
         });
-    })
+    });
 });
+

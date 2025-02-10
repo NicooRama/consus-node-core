@@ -129,7 +129,7 @@ export const parseStringToObject = (fields, negativeValue = 0) => {
  * @param {e.NextFunction} next
  */
 export const parseQueryParams = (req: MongoRequest, res: Response, next: NextFunction): void => {
-    const {filters, fields, sort, specialSort, offset, limit} = req.query;
+    const {filters, fields, sort, specialSort, offset, limit} = req.query as any;
 
     // filters[]=basicData.name=Martin,basicData.surname=Ferrari alvarez,email=martin.ferrari.alvarez@gmail.com
     // fields=basicData.name,basicData.surname

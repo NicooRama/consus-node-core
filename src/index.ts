@@ -38,7 +38,7 @@ export {
 
 export type {ExistsOptions} from './validation/checkExists';
 
-export {JwtPayload, UserRequest, validateOwnershipOrSystem, validateOwnership, validateToken, addUserIdToQuery, addUserToBody, addIsSystemElementToQuery} from './user';
+export {JwtPayload, UserRequest, validateOwnershipOrSystem, validateOwnership, validateToken, addUserIdToQuery, addUserToBody, addIsSystemElementToQuery, auth0ToUserRequest, checkAuth0Jwt} from './user';
 export {apiLogging, ApiLogging} from './api.logging';
 
 export {
