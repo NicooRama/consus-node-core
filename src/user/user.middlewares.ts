@@ -104,3 +104,10 @@ export const auth0ToUserRequest = (customKey: string) => (req: JWTRequest & User
     };
     next();
 }
+
+export const auth0ErrorMiddleware = (err, req, res, next)  => {
+    if(err.name === 'UnauthorizedError'){
+        return next(new ApiError(constants.HTTP_STATUS_UNAUTHORIZED, 'Unauthorized', err.code));
+    }
+    next(err);
+}
