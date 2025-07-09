@@ -1,0 +1,14 @@
+{
+    "keep": {
+        "days": false,
+        "amount": 100
+    },
+    "auditLog": ".df8eb390b424ee87a34612eb406f3fa12a0bc2da-audit.json",
+    "files": [
+        {
+            "date": 1487076708000,
+            "name": "test.log.2017-02-14",
+            "hash": "a8ebaceeb482e8b61c74950388a57bdc"
+        }
+    ]
+}

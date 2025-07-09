@@ -1,4 +1,4 @@
-import {format, Logger, loggers, transports} from 'winston';
+import {format, Logger, loggers, transports, createLogger as createWinstonLogger } from 'winston';
 import WinstonDailyRotateFile from 'winston-daily-rotate-file';
 import {TransformableInfo} from 'logform';
 import {Level, Log, LogErrorParams, LogInfoParams, Result} from "./logger.interfaces";
@@ -38,12 +38,12 @@ export const createLogger = (filename: string): Logger => {
         }),
     );
 
-    loggers.add('ApiLogger', {
+    const logger: Logger = createWinstonLogger({
         format: logFormat,
         transports: loggerTransports,
     });
 
-    return loggers.get('ApiLogger');
+    return logger;
 };
 
 const getIp = (req: Request): string =>

@@ -6,3 +6,4 @@
 /dist
 /.idea/*
 npm-debug.log*
+**/test.log*

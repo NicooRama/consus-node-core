@@ -48,5 +48,13 @@ describe('logger.classes', () => {
             expect(consoleSpy).toHaveBeenCalledWith(toWinstonTest(`[INFO] - I'm a test - Id=${req.logId} - User=${req.user._id} - IP=${req.headers["x-forwarded-for"]} - Action=${req.method} ${req.originalUrl} - Result=IN_PROGRESS - Params={"foo":"bar"}`))
         })
 
+
+        it('log in a file successfully', () => {
+            const apiLogger: ApiLogger = new ApiLogger('./test.log');
+            apiLogger.info("I'm a test", {
+                action: 'TEST',
+                result: Result.IN_PROGRESS,
+            })
+        })
     })
 })
