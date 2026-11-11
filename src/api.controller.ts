@@ -206,7 +206,7 @@ export const ApiController = (
             const statatement = model.findOneAndUpdate(
                 {
                     //@ts-ignore
-                    _id: Types.ObjectId(id),
+                    _id: new Types.ObjectId(id),
                 },
                 {$set: {...req.body}},
                 {new: true}
@@ -230,7 +230,7 @@ export const ApiController = (
             removed = await model.deleteOne(
                 {
                     //@ts-ignore
-                    _id: Types.ObjectId(id),
+                    _id: new Types.ObjectId(id),
                 },
             );
         } catch (error) {

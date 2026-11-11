@@ -412,7 +412,7 @@ describe('ApiController', () => {
                 const id = new Types.ObjectId().toString();
                 await controller.remove(req(id), res, next);
                 //@ts-ignore
-                expect(model.deleteOne).toBeCalledWith({_id: Types.ObjectId(id)});
+                expect(model.deleteOne).toBeCalledWith({_id: new Types.ObjectId(id)});
                 expect(res.json).toBeCalledWith({message: 'foo removed', data: {deletedCount: 1}});
             });
 
@@ -421,7 +421,7 @@ describe('ApiController', () => {
                 const id = new Types.ObjectId().toString();
                 await controller.remove(req(id), res, next);
                 //@ts-ignore
-                expect(model.deleteOne).toBeCalledWith({_id: Types.ObjectId(id)});
+                expect(model.deleteOne).toBeCalledWith({_id: new Types.ObjectId(id)});
                 expect(res.json).toBeCalledWith({message: 'foo not found', data: {deletedCount: 0}});
             });
 
@@ -430,7 +430,7 @@ describe('ApiController', () => {
                 const id = new Types.ObjectId().toString();
                 await controller.remove(req(id), res, next);
                 //@ts-ignore
-                expect(model.deleteOne).toBeCalledWith({_id: Types.ObjectId(id)});
+                expect(model.deleteOne).toBeCalledWith({_id: new Types.ObjectId(id)});
                 expect(next).toBeCalledWith(new Error('delete error'));
                 expect(res.json).not.toBeCalled();
             });
@@ -441,7 +441,7 @@ describe('ApiController', () => {
                 const id = new Types.ObjectId().toString();
                 await controller.remove(req(id), res, next);
                 //@ts-ignore
-                expect(model.deleteOne).toBeCalledWith({_id: Types.ObjectId(id)});
+                expect(model.deleteOne).toBeCalledWith({_id: new Types.ObjectId(id)});
                 expect(res.json).toBeCalledWith({message: 'foo removed', data: {deletedCount: 1}});
             });
         })
