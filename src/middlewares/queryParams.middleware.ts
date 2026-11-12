@@ -2,6 +2,8 @@ import qs, {ParsedQs} from 'qs';
 import {Request, Response, NextFunction} from 'express';
 import {createObjectFromString} from "../utils";
 import {Types} from "mongoose";
+import {constants} from "http2";
+import {ApiError} from "../errors";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface MongoParams {
@@ -60,9 +62,12 @@ export const withIdFilter = Filter(
     }
 );
 
+/* El texto se busca tal cual: escapado, una regex del cliente no puede trabar el proceso (ReDoS). */
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 export const containsFilter = Filter(
     (value: any) => value.startsWith('contains:'),
-    ({value, query, key}) => query[key] = (new RegExp(value.replace('contains:', ''), 'i') as any)
+    ({value, query, key}) => query[key] = (new RegExp(escapeRegExp(value.replace('contains:', '')), 'i') as any)
 );
 export const includesFilter = Filter(
     (value: any) => value.includes('|'),
@@ -88,12 +93,32 @@ const filters = [
     includesFilter
 ]
 
+/** Un query param que no se puede convertir en una consulta segura: se responde 400. */
+export class InvalidQueryParamError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = 'InvalidQueryParamError';
+    }
+}
+
+/* Un campo con un segmento que empieza con `$` sería un operador de Mongo ($where, $expr, ...), no un campo. */
+const assertSafeField = (field: string) => {
+    if (field.split('.').some(segment => segment.startsWith('$'))) {
+        throw new InvalidQueryParamError(`Campo no permitido: ${field}`);
+    }
+};
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const parseFilters = (queryFilters: string | string[] | ParsedQs | ParsedQs[]): any => {
     const query = queryFilters ? qs.parse(queryFilters.toString(), {delimiter: ','}) : null;
     if (!query) return {};
 
     Object.keys(query).forEach((key: string) => {
+        assertSafeField(key);
+        // `a[$ne]=x` llega como objeto y `a=1,a=2` como array: solo se aceptan textos, los operadores los arman los filtros.
+        if (typeof query[key] !== 'string') {
+            throw new InvalidQueryParamError(`Filtro no permitido: ${key}`);
+        }
         const value = query[key] as string;
 
         for (let i = 0; i < filters.length; i++) {
@@ -109,9 +134,13 @@ export const parseFilters = (queryFilters: string | string[] | ParsedQs | Parsed
 };
 
 export const parseStringToObject = (fields, negativeValue = 0) => {
-    const strAggregation = (fields as string).split(',');
+    if (typeof fields !== 'string') {
+        throw new InvalidQueryParamError('Los campos tienen que ser una lista separada por comas');
+    }
+    const strAggregation = fields.split(',');
     const objectAggregation = {};
     strAggregation.forEach(sp => {
+        assertSafeField(sp.charAt(0) === '-' ? sp.substring(1) : sp);
         if (sp.charAt(0) === '-') {
             objectAggregation[sp.substring(1)] = negativeValue
         } else {
@@ -135,13 +164,21 @@ export const parseQueryParams = (req: MongoRequest, res: Response, next: NextFun
     // fields=basicData.name,basicData.surname
     // sort=name,-age
 
-    req.mongoParams = {
-        query: parseFilters(filters),
-        projection: fields ? parseStringToObject(fields) : null,
-        sort: sort ? parseStringToObject(sort, -1) : null,
-        specialSort: specialSort as string || null,
-        skip: parseInt(offset as string),
-        limit: parseInt(limit as string),
-    };
+    try {
+        req.mongoParams = {
+            query: parseFilters(filters),
+            projection: fields ? parseStringToObject(fields) : null,
+            sort: sort ? parseStringToObject(sort, -1) : null,
+            specialSort: specialSort as string || null,
+            skip: parseInt(offset as string),
+            limit: parseInt(limit as string),
+        };
+    } catch (error) {
+        // Un filtro inválido (o un id mal formado en `withId:`) es un error del cliente, no un 500.
+        if (error instanceof InvalidQueryParamError || error?.name === 'BSONError') {
+            return next(new ApiError(constants.HTTP_STATUS_BAD_REQUEST, 'Bad Request', error.message));
+        }
+        return next(error);
+    }
     return next();
 };

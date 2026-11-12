@@ -5,9 +5,13 @@ import {
     nullFilter,
     parseFilters,
     someFilter,
-    withIdFilter
+    withIdFilter,
+    InvalidQueryParamError,
+    parseQueryParams,
+    parseStringToObject
 } from "../queryParams.middleware";
 import {Types} from "mongoose";
+import {ApiError} from "../../errors";
 
 describe('queryParams.middleware', () => {
     describe('filters', () => {
@@ -182,6 +186,62 @@ describe('queryParams.middleware', () => {
                 const result = parseFilters(query);
                 expect(result).toEqual(expected);
             })
+
+            it('busca el texto de contains: tal cual, sin interpretarlo como regex', () => {
+                const result = parseFilters('name=contains:(a%2B)%2B$');
+                expect(result.name.source).toBe('\\(a\\+\\)\\+\\$');
+                expect(result.name.test('xx(a+)+$yy')).toBe(true);
+                expect(result.name.test('aaaa')).toBe(false);
+            });
+
+            it.each([
+                ['$where=sleep(1000)'],
+                ['$expr=1'],
+                ['a.$where=1'],
+                ['name[$ne]=pepe'],
+                ['name[$regex]=.*'],
+                ['name=a,name=b'],
+            ])('rechaza el filtro %s', (query) => {
+                expect(() => parseFilters(query)).toThrow(InvalidQueryParamError);
+            });
         })
     })
+
+    describe('parseStringToObject', () => {
+        it('rechaza campos que son operadores de Mongo', () => {
+            expect(() => parseStringToObject('name,$where')).toThrow(InvalidQueryParamError);
+            expect(() => parseStringToObject('-$natural', -1)).toThrow(InvalidQueryParamError);
+        });
+
+        it('rechaza lo que no es texto (?fields[]=a)', () => {
+            expect(() => parseStringToObject(['a'])).toThrow(InvalidQueryParamError);
+        });
+    });
+
+    describe('parseQueryParams', () => {
+        const run = (query: Record<string, any>) => {
+            const req = {query} as any;
+            const next = jest.fn();
+            parseQueryParams(req, {} as any, next);
+            return {req, error: next.mock.calls[0][0]};
+        };
+
+        it('arma los parámetros de mongo', () => {
+            const {req, error} = run({filters: 'name=contains:pe', sort: '-name', limit: '10'});
+            expect(error).toBeUndefined();
+            expect(req.mongoParams.sort).toEqual({name: -1});
+            expect(req.mongoParams.limit).toBe(10);
+        });
+
+        it.each([
+            [{filters: '$where=sleep(1000)'}],
+            [{filters: 'name[$ne]=x'}],
+            [{sort: '$natural'}],
+            [{filters: 'productId=withId:no-es-un-id'}],
+        ])('responde 400 con %j', (query) => {
+            const {error} = run(query);
+            expect(error).toBeInstanceOf(ApiError);
+            expect(error.status).toBe(400);
+        });
+    });
 });
