@@ -8,7 +8,9 @@ import {
     withIdFilter,
     InvalidQueryParamError,
     parseQueryParams,
-    parseStringToObject
+    parseStringToObject,
+    createParseQueryParams,
+    DEFAULT_MAX_LIMIT
 } from "../queryParams.middleware";
 import {Types} from "mongoose";
 import {ApiError} from "../../errors";
@@ -238,10 +240,37 @@ describe('queryParams.middleware', () => {
             [{filters: 'name[$ne]=x'}],
             [{sort: '$natural'}],
             [{filters: 'productId=withId:no-es-un-id'}],
+            [{limit: '0'}],
+            [{limit: '-5'}],
+            [{limit: 'abc'}],
+            [{limit: ['10', '20']}],
+            [{offset: '-1'}],
         ])('responde 400 con %j', (query) => {
             const {error} = run(query);
             expect(error).toBeInstanceOf(ApiError);
             expect(error.status).toBe(400);
+        });
+
+        describe('limit', () => {
+            it('sin limit, trae hasta el máximo', () => {
+                const {req} = run({});
+                expect(req.mongoParams.limit).toBe(DEFAULT_MAX_LIMIT);
+                expect(req.mongoParams.skip).toBe(0);
+            });
+
+            it('un limit mayor al máximo se recorta', () => {
+                expect(run({limit: '999999'}).req.mongoParams.limit).toBe(DEFAULT_MAX_LIMIT);
+            });
+
+            it('cada app puede configurar su máximo', () => {
+                const req = {query: {limit: '500'}} as any;
+                createParseQueryParams({maxLimit: 100})(req, {} as any, jest.fn());
+                expect(req.mongoParams.limit).toBe(100);
+            });
+
+            it('respeta offset', () => {
+                expect(run({offset: '20', limit: '10'}).req.mongoParams).toMatchObject({skip: 20, limit: 10});
+            });
         });
     });
 });

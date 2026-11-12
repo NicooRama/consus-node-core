@@ -15,7 +15,7 @@ export {
 
 export {createLogger, Result, Level, Log, ApiLogger, logId, LoggedRequest} from './logger';
 
-export {parseQueryParams, MongoParams, MongoRequest, apiKeyValidator, addUpdatedAt} from './middlewares';
+export {parseQueryParams, createParseQueryParams, DEFAULT_MAX_LIMIT, QueryParamsOptions, MongoParams, MongoRequest, apiKeyValidator, addUpdatedAt} from './middlewares';
 
 export {ApiController} from './api.controller';
 export {ApiService} from './api.service';

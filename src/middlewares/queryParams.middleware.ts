@@ -150,35 +150,52 @@ export const parseStringToObject = (fields, negativeValue = 0) => {
     return objectAggregation;
 }
 
-/**
- * Transforma los query params en parametros que espera mongo al momento de realizar una query
- *
- * @param {e.Request} req
- * @param {e.Response} res
- * @param {e.NextFunction} next
- */
-export const parseQueryParams = (req: MongoRequest, res: Response, next: NextFunction): void => {
-    const {filters, fields, sort, specialSort, offset, limit} = req.query as any;
+/** Máximo de documentos por pedido, salvo que la app configure otro. */
+export const DEFAULT_MAX_LIMIT = 1000;
 
-    // filters[]=basicData.name=Martin,basicData.surname=Ferrari alvarez,email=martin.ferrari.alvarez@gmail.com
-    // fields=basicData.name,basicData.surname
-    // sort=name,-age
-
-    try {
-        req.mongoParams = {
-            query: parseFilters(filters),
-            projection: fields ? parseStringToObject(fields) : null,
-            sort: sort ? parseStringToObject(sort, -1) : null,
-            specialSort: specialSort as string || null,
-            skip: parseInt(offset as string),
-            limit: parseInt(limit as string),
-        };
-    } catch (error) {
-        // Un filtro inválido (o un id mal formado en `withId:`) es un error del cliente, no un 500.
-        if (error instanceof InvalidQueryParamError || error?.name === 'BSONError') {
-            return next(new ApiError(constants.HTTP_STATUS_BAD_REQUEST, 'Bad Request', error.message));
-        }
-        return next(error);
+/* `limit` y `offset` llegan como texto: tienen que ser enteros (y `limit`, mayor a 0). */
+const parsePositiveInt = (value: any, name: string, min: number): number | null => {
+    if (value === undefined || value === '') return null;
+    if (typeof value !== 'string' || !/^\d+$/.test(value) || parseInt(value) < min) {
+        throw new InvalidQueryParamError(`${name} tiene que ser un entero mayor o igual a ${min}`);
     }
-    return next();
+    return parseInt(value);
 };
+
+export interface QueryParamsOptions {
+    /** Tope de `limit`. Sin `limit`, se devuelve hasta este máximo. */
+    maxLimit?: number;
+}
+
+/**
+ * Transforma los query params en parametros que espera mongo al momento de realizar una query.
+ * `limit` tiene un tope (`maxLimit`): sin él, un pedido podía traer la colección entera.
+ */
+export const createParseQueryParams = ({maxLimit = DEFAULT_MAX_LIMIT}: QueryParamsOptions = {}) =>
+    (req: MongoRequest, res: Response, next: NextFunction): void => {
+        const {filters, fields, sort, specialSort, offset, limit} = req.query as any;
+
+        // filters[]=basicData.name=Martin,basicData.surname=Ferrari alvarez,email=martin.ferrari.alvarez@gmail.com
+        // fields=basicData.name,basicData.surname
+        // sort=name,-age
+
+        try {
+            req.mongoParams = {
+                query: parseFilters(filters),
+                projection: fields ? parseStringToObject(fields) : null,
+                sort: sort ? parseStringToObject(sort, -1) : null,
+                specialSort: specialSort as string || null,
+                skip: parsePositiveInt(offset, 'offset', 0) ?? 0,
+                limit: Math.min(parsePositiveInt(limit, 'limit', 1) ?? maxLimit, maxLimit),
+            };
+        } catch (error) {
+            // Un filtro inválido (o un id mal formado en `withId:`) es un error del cliente, no un 500.
+            if (error instanceof InvalidQueryParamError || error?.name === 'BSONError') {
+                return next(new ApiError(constants.HTTP_STATUS_BAD_REQUEST, 'Bad Request', error.message));
+            }
+            return next(error);
+        }
+        return next();
+    };
+
+export const parseQueryParams = createParseQueryParams();
