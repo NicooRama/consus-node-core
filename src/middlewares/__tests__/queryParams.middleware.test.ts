@@ -84,6 +84,20 @@ describe('queryParams.middleware', () => {
                     containsFilter.modifier({query, key: 'name', value: query.name});
                     expect(query).toEqual(expected);
                 });
+                it('should match any of the terms separated by |', () => {
+                    const query: any = {name: 'contains:pika|char'};
+                    containsFilter.modifier({query, key: 'name', value: query.name});
+                    expect(query.name.test('Pikachu')).toBeTruthy();
+                    expect(query.name.test('Charmander')).toBeTruthy();
+                    expect(query.name.test('Bulbasaur')).toBeFalsy();
+                });
+                it('should escape each term so it is searched literally', () => {
+                    const query: any = {name: 'contains:mr. mime|(a+)+'};
+                    containsFilter.modifier({query, key: 'name', value: query.name});
+                    expect(query.name.source).toEqual('mr\\. mime|\\(a\\+\\)\\+');
+                    expect(query.name.test('Mr. Mime')).toBeTruthy();
+                    expect(query.name.test('mrx mime')).toBeFalsy();
+                });
             });
         });
 

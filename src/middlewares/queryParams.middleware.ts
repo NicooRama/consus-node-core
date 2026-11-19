@@ -65,9 +65,18 @@ export const withIdFilter = Filter(
 /* El texto se busca tal cual: escapado, una regex del cliente no puede trabar el proceso (ReDoS). */
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/*
+ * `contains:a|b` busca cualquiera de los términos (así lo usan los clientes para concatenar nombres).
+ * Cada término se escapa por separado: la alternancia de textos literales no abre la puerta a ReDoS.
+ */
+const containsPattern = (text: string) => {
+    const terms = text.split('|').filter(term => term !== '');
+    return terms.length > 0 ? terms.map(escapeRegExp).join('|') : '';
+};
+
 export const containsFilter = Filter(
     (value: any) => value.startsWith('contains:'),
-    ({value, query, key}) => query[key] = (new RegExp(escapeRegExp(value.replace('contains:', '')), 'i') as any)
+    ({value, query, key}) => query[key] = (new RegExp(containsPattern(value.replace('contains:', '')), 'i') as any)
 );
 export const includesFilter = Filter(
     (value: any) => value.includes('|'),
